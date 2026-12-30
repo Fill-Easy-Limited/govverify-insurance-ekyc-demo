@@ -51,6 +51,7 @@
   const sb = (light) => `<div class="sb ${light ? 'sb--light' : ''}"><b>9:41</b><span class="sb__r">5G ${svg('wifi')}<i class="bat"></i></span></div>`;
   const appbar = (tag) => `<div class="appbar">${BRAND_MARK('brand--sm')}<span class="appbar__sp"></span><span class="appbar__tag">${tag || 'eKYC'}</span></div>`;
   const finger = (on) => on ? '<span class="finger">👆</span>' : '';
+  const imsLogo = (white, w, h) => `<img class="ims-img" src="assets/img/iamsmart-tag-${white ? 'white' : 'color'}.svg" width="${w || 20}" height="${h || 25}" alt="iAM Smart">`;
 
   function qrSvg(seed) {
     const n = 23, c = 100 / n;
@@ -88,7 +89,7 @@
             <div class="onb__lbl">Select your verification method</div>
 
             <div class="opt-card opt-card--iam ${isI ? 'focus tap tap--iam' : ''}">
-              <div class="opt-card__ic">${svg('iam')}</div>
+              <div class="opt-card__ic" style="background:#fff;border:1px solid var(--iam-100)">${imsLogo(false, 20, 25)}</div>
               <div><b>HK Resident · iAM Smart+</b><span>Identity + e-ME Auto-Fill + Digital Sign</span></div>
               <span class="chev">${svg('chevron-right')}</span>${finger(isI)}
             </div>
@@ -112,46 +113,35 @@
 
       case 'iam-consent': {
         const sign = sc.mode === 'sign';
-        return `<div class="scr">
+        const imgSrc = sign ? 'assets/img/iam_sign.webp' : 'assets/img/iam_eme.webp';
+        const altTxt = sign ? 'iAM Smart+ Digital Signing screen' : 'iAM Smart Provide e-ME Profile screen';
+        return `<div class="scr scr--real">
           ${sb(true)}
-          <div class="appbar appbar--iam">
-            <strong style="font-size:.86rem;display:flex;align-items:center;gap:.38rem">${svg('iam')} 智方便 iAM Smart${sign ? '+' : ''}</strong>
-            <span class="appbar__sp"></span>
-            <span style="font-size:.64rem;opacity:.9">HKSAR DPO</span>
-          </div>
-          <div class="iam">
-            <div class="iam__card">
-              <div class="iam__req">
-                ${BRAND_MARK('brand--sm')}
-                <div><b>${sign ? 'Digital Signing Request' : 'e-ME Profile Request'}</b><span>Life Insurance Digital Onboarding</span></div>
-              </div>
-              ${sign
-                ? `<div class="iam__hash"><b>Policy Proposal #${SAMPLE.hk.policy}</b>SHA-256: 9f4e71b2…88a1c30d<br>Legal Basis: ETO (Cap. 553) Recognised Digital Signature</div>`
-                : `<div class="iam__list">
-                    <div class="iam__item">${svg('check')} Full Name (English &amp; Chinese)</div>
-                    <div class="iam__item">${svg('check')} Hong Kong Identity Card No.</div>
-                    <div class="iam__item">${svg('check')} Date of Birth &amp; Gender</div>
-                    <div class="iam__item">${svg('check')} Verified Residential Address</div>
-                  </div>`}
-            </div>
-            <div class="iam__bio">${svg('face')} Face ID / Touch ID Verified</div>
-            <div class="pill-btn pill-btn--iam tap tap--iam">${sign ? 'Sign Policy Proposal' : 'Authorise & Share Profile'}${finger(true)}</div>
+          <div class="real-screen">
+            <img src="${imgSrc}" alt="${altTxt}">
+            <div class="real-screen__cta-ring"></div>
+            <span class="real-screen__finger">👆</span>
           </div>
         </div>`;
       }
 
       case 'nfc':
-        return `<div class="scr">
-          ${sb()}${appbar('MPS eID')}
-          <div class="s-nfc">
-            <div class="s-nfc__ring">
-              <span class="s-nfc__wave"></span><span class="s-nfc__wave"></span><span class="s-nfc__wave"></span>
-              <div class="s-nfc__phone"></div>
-              <div class="s-nfc__card"><span class="face"></span><span class="chip"></span></div>
+        return `<div class="scr scr--nfc">
+          ${sb(true)}
+          <div class="nfc-sheet-wrap">
+            <div class="nfc-sheet-top">GovVerify Native NFC SDK · AWS CN ↔ HK (GBA #202500031)</div>
+            <div class="nfc-sheet">
+              <h4>Ready to Scan</h4>
+              <div class="s-nfc__ring" style="width:142px;height:142px;margin:.35rem auto .6rem">
+                <span class="s-nfc__wave"></span><span class="s-nfc__wave"></span><span class="s-nfc__wave"></span>
+                <div class="s-nfc__phone" style="width:52px;height:80px"></div>
+                <div class="s-nfc__card" style="width:98px;height:62px;right:-22px"><span class="face"></span><span class="chip"></span></div>
+              </div>
+              <b style="font-size:.86rem;display:block;color:var(--ink)">Hold your China ID flat</b>
+              <p>Keep your 2nd-generation PRC Resident ID steady against the top back of iPhone (~2s)</p>
+              <div class="s-chip" style="margin-top:.55rem">${svg('shield-check')} MPS Third Research Institute eID</div>
+              <div class="nfc-sheet__cancel">Cancel</div>
             </div>
-            <h4>Hold your China ID card</h4>
-            <p>Place your 2nd-generation PRC Resident ID flat against the back of your phone</p>
-            <div class="s-chip">${svg('shield-check')} Ministry of Public Security eID Chip</div>
           </div>
         </div>`;
 
@@ -214,13 +204,14 @@
           </div>
         </div>`;
 
-      case 'autofill':
+      case 'autofill': {
+        const isIam = sc.tone === 'iam';
         return `<div class="scr">
           ${sb()}${appbar('Auto-Fill')}
           <div class="cs">
-            <div class="cs__banner ${sc.tone === 'iam' ? 'cs__banner--iam' : ''}">${svg('shield-check')} <span>${sc.banner}</span></div>
+            <div class="cs__banner ${isIam ? 'cs__banner--iam' : ''}">${isIam ? imsLogo(false, 16, 20) : svg('shield-check')} <span>${sc.banner}</span></div>
             <div class="cs__list">
-              ${sc.fields.map(f => `<div class="cs__row"><span class="cs__k">${f.k}</span><span class="cs__v">${f.v} ${svg('check')}</span></div>`).join('')}
+              ${sc.fields.map(f => `<div class="cs__row"><span class="cs__k">${f.k}</span><span class="cs__v">${f.v} ${isIam ? imsLogo(false, 12, 15) : svg('check')}</span></div>`).join('')}
             </div>
             ${sc.voucher ? `
               <div class="voucher-card">
@@ -228,9 +219,10 @@
                 <div><b>${sc.voucher.title}</b><span>${sc.voucher.meta}</span></div>
                 <span class="vtag">${sc.voucher.tag}</span>
               </div>` : ''}
-            <div class="pill-btn ${sc.tone === 'iam' ? 'pill-btn--iam' : ''} tap">${sc.cta}${finger(true)}</div>
+            <div class="pill-btn ${isIam ? 'pill-btn--iam' : ''} tap">${isIam ? imsLogo(true, 15, 19) : ''} ${sc.cta}${finger(true)}</div>
           </div>
         </div>`;
+      }
 
       case 'arch':
         return `<div class="scr">
@@ -308,7 +300,7 @@
               <div class="web-card">
                 <h4>Select your verification method</h4>
                 <div class="opt-card opt-card--iam ${isI ? 'focus tap tap--iam' : ''}">
-                  <div class="opt-card__ic">${svg('iam')}</div>
+                  <div class="opt-card__ic" style="background:#fff;border:1px solid var(--iam-100)">${imsLogo(false, 20, 25)}</div>
                   <div><b>HK Resident · iAM Smart+</b><span>QR Consent + e-ME + e-Sign</span></div>
                   <span class="chev">${svg('chevron-right')}</span>${finger(isI)}
                 </div>
@@ -331,16 +323,31 @@
       case 'web-qr': {
         const done = sc.state === 'confirmed';
         const isIam = sc.mode === 'iam';
-        const title = isIam
-          ? (sc.sign ? 'Sign Proposal with iAM Smart+' : 'Scan with iAM Smart App')
-          : 'Scan QR to Verify Passport on Phone';
+        if (isIam) {
+          const qrImg = sc.sign ? 'assets/img/iam_qr_sign.webp' : 'assets/img/iam_qr_login.webp';
+          return `<div class="web">${wnav()}
+            <div class="web-body">
+              <div class="real-web-qr">
+                <div class="real-web-qr__img ${done ? 'done' : ''}">
+                  <img src="${qrImg}" alt="${sc.sign ? 'iAM Smart Digital Signing QR' : 'iAM Smart Login QR'}">
+                  ${done ? `<div class="wqr__ok">${CHECK_BIG}</div>` : ''}
+                </div>
+                <div class="real-web-qr__foot ${done ? 'ok' : ''}">
+                  ${done
+                    ? `${svg('check')} Confirmed in iAM Smart App — syncing JWE payload`
+                    : `<span class="wdot"></span> Scan QR with HKSAR iAM Smart App on your phone…`}
+                </div>
+              </div>
+            </div>
+          </div>`;
+        }
         return `<div class="web">${wnav()}
           <div class="web-body">
             <div class="web-card web-card--center">
-              <h4>${title}</h4>
+              <h4>Scan QR to Verify Passport on Phone</h4>
               <div class="wqr ${done ? 'done' : ''}">
-                ${qrSvg(isIam ? 7 : 13)}
-                <div class="wqr__badge ${isIam ? 'iam' : ''}">${svg(isIam ? 'iam' : 'passport')}</div>
+                ${qrSvg(13)}
+                <div class="wqr__badge">${svg('passport')}</div>
                 ${done ? `<div class="wqr__ok">${CHECK_BIG}</div>` : '<div class="wqr__scan"></div>'}
               </div>
               <div class="web-status ${done ? 'ok' : ''}">
@@ -375,13 +382,14 @@
         </div>`;
       }
 
-      case 'web-autofill':
+      case 'web-autofill': {
+        const isIam = sc.tone === 'iam';
         return `<div class="web">${wnav()}
           <div class="web-body">
             <div class="web-card" style="max-width:520px;margin:auto;width:100%">
-              <div class="cs__banner ${sc.tone === 'iam' ? 'cs__banner--iam' : ''}">${svg('shield-check')} <span>${sc.banner}</span></div>
+              <div class="cs__banner ${isIam ? 'cs__banner--iam' : ''}">${isIam ? imsLogo(false, 16, 20) : svg('shield-check')} <span>${sc.banner}</span></div>
               <div class="web-fields">
-                ${sc.fields.map(f => `<div class="web-field"><label>${f.k}</label><b>${f.v} ${svg('check')}</b></div>`).join('')}
+                ${sc.fields.map(f => `<div class="web-field"><label>${f.k}</label><b>${f.v} ${isIam ? imsLogo(false, 12, 15) : svg('check')}</b></div>`).join('')}
               </div>
               ${sc.voucher ? `
                 <div class="voucher-card">
@@ -389,10 +397,11 @@
                   <div><b>${sc.voucher.title}</b><span>${sc.voucher.meta}</span></div>
                   <span class="vtag">${sc.voucher.tag}</span>
                 </div>` : ''}
-              <div class="pill-btn ${sc.tone === 'iam' ? 'pill-btn--iam' : ''}" style="max-width:290px;margin:0 auto">${sc.cta}</div>
+              <div class="pill-btn ${isIam ? 'pill-btn--iam' : ''}" style="max-width:290px;margin:0 auto">${isIam ? imsLogo(true, 15, 19) : ''} ${sc.cta}</div>
             </div>
           </div>
         </div>`;
+      }
 
       case 'web-arch':
         return `<div class="web">${wnav()}

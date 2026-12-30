@@ -11,7 +11,7 @@ const SAMPLE = {
     hkid: 'A123456(7)',
     dob: '1988-05-12',
     gender: 'M',
-    address: 'Flat B, 18/F, Taikoo Shing, Hong Kong',
+    address: 'Flat B, 18/F, Wan Chai, Hong Kong',
     policy: 'POL-HK-2026-88421'
   },
   mcv: {
@@ -101,7 +101,7 @@ const JOURNEYS_MOBILE = [
             { k: 'Chinese Name', v: SAMPLE.hk.nameZh },
             { k: 'HKID Number', v: SAMPLE.hk.hkid },
             { k: 'Date of Birth', v: SAMPLE.hk.dob },
-            { k: 'Verified Address', v: 'Taikoo Shing, Hong Kong' }
+            { k: 'Verified Address', v: 'Wan Chai, Hong Kong' }
           ]
         }
       },
@@ -481,7 +481,7 @@ const JOURNEYS_WEB = [
             { k: 'Chinese Name', v: SAMPLE.hk.nameZh },
             { k: 'HKID Number', v: SAMPLE.hk.hkid },
             { k: 'Date of Birth', v: SAMPLE.hk.dob },
-            { k: 'Verified Address', v: 'Taikoo Shing, Hong Kong' },
+            { k: 'Verified Address', v: 'Wan Chai, Hong Kong' },
             { k: 'Source Assurance', v: 'HKSAR DPO e-ME' }
           ]
         },
