@@ -181,18 +181,19 @@ const JOURNEYS_MOBILE = [
         }
       },
       {
-        phase: 'Step 4 · 1:1 Face Liveness Match',
-        title: 'Passive selfie matched against MPS portrait',
-        user: 'The customer takes one quick selfie — no awkward head-turning. Liveness and 1:1 portrait match against the official MPS high-res photo complete automatically.',
-        system: 'Optional MPS 3FV / Portrait Face Match + CAICT-evaluated Presentation Attack Detection (PAD) prevents deepfakes, screen replays, and printed masks, satisfying HKIA remote onboarding standards.',
-        trace: 'POST /kyc/cn/face-match\n→ { "liveness": "PASS", "mpsPortraitScore": 0.984, "pad": "CAICT_OK" }',
-        tags: ['1:1 MPS Portrait Match', 'Anti-Spoofing PAD', 'HKIA GL14'],
+        phase: 'Step 4 · Active Liveness & 1:1 MPS Match',
+        title: 'Active liveness (blink & open mouth) vs. MPS portrait',
+        user: 'The customer places their face in the circular frame and follows quick on-screen active liveness prompts ("眨眨眼 / Please blink", "张张嘴 / Open mouth") to confirm real-person presence.',
+        system: 'Active challenge-response liveness + CAICT-evaluated Presentation Attack Detection (PAD) prevents deepfakes, screen replays, and masks while running 1:1 biometric comparison against the authoritative MPS portrait.',
+        trace: 'POST /kyc/cn/face-match\n→ { "livenessMode": "ACTIVE_CHALLENGE", "actions": ["BLINK","OPEN_MOUTH"], "mpsPortraitScore": 0.984, "pad": "CAICT_OK" }',
+        tags: ['Active Liveness', '1:1 MPS Portrait Match', 'CAICT PAD'],
         screen: {
           type: 'face',
-          title: 'Liveness & MPS Face Match',
-          sub: 'Comparing live selfie against MPS Golden Source portrait',
-          m1k: 'PAD Liveness',
-          m1v: 'PASS (Live)',
+          actions: ['Please Blink (眨眨眼)', 'Open Mouth (张张嘴)'],
+          title: 'Active Liveness & MPS Match',
+          sub: 'Follow on-screen prompts — matched vs. MPS Golden Source portrait',
+          m1k: 'Active Liveness',
+          m1v: 'PASS (Blink/Mouth)',
           m2k: 'MPS Portrait Match',
           m2v: '98.4% Match'
         }
@@ -551,19 +552,20 @@ const JOURNEYS_WEB = [
         phone: { type: 'nfc' }
       },
       {
-        phase: 'Web 3 / 5 · Live Face Match on Phone',
-        title: 'Complete 1:1 MPS portrait liveness check',
-        user: 'Right after the NFC tap, the phone captures one passive selfie and confirms a 98.4% match with the official MPS portrait while the browser updates live.',
+        phase: 'Web 3 / 5 · Active Liveness on Phone',
+        title: 'Complete active liveness (blink/mouth) & MPS match',
+        user: 'Right after the NFC tap, the phone guides the customer through quick active liveness prompts (blink & open mouth) and confirms a 98.4% match with the official MPS portrait while the browser updates live.',
         system: 'GovVerify delivers the verified chip payload + signed MPS PDF voucher back to the waiting desktop session via /nfc/callback (200 OK).',
-        trace: 'POST /nfc/callback → 200 OK · Face Match 98.4% · Voucher Ready',
-        tags: ['1:1 MPS Portrait', 'Live Web Sync', 'Anti-Spoofing'],
+        trace: 'POST /nfc/callback → 200 OK · Active Liveness PASS · Face Match 98.4%',
+        tags: ['Active Liveness', '1:1 MPS Portrait', 'Live Web Sync'],
         screen: { type: 'web-handoff', state: 'received' },
         phone: {
           type: 'face',
-          title: 'Liveness & MPS Face Match',
+          actions: ['Blink (眨眨眼)', 'Open Mouth (张张嘴)'],
+          title: 'Active Liveness & MPS Match',
           sub: 'Matched against MPS Golden Source portrait',
-          m1k: 'PAD Liveness',
-          m1v: 'PASS (Live)',
+          m1k: 'Active Liveness',
+          m1v: 'PASS (Blink/Mouth)',
           m2k: 'MPS Match',
           m2v: '98.4%'
         }

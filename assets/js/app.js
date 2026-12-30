@@ -165,6 +165,7 @@
         return `<div class="scr">
           ${sb(true)}
           <div class="s-face">
+            ${sc.actions ? `<div style="display:flex;gap:.35rem;flex-wrap:wrap;justify-content:center;margin-bottom:.35rem">${sc.actions.map(a => `<span style="font-size:.62rem;font-weight:700;padding:.24rem .55rem;border-radius:99px;background:rgba(43,212,125,.18);border:1px solid rgba(43,212,125,.55);color:#86efac">✓ ${a}</span>`).join('')}</div>` : ''}
             <div class="s-face__oval">
               <svg class="s-face__sil" viewBox="0 0 80 100" fill="none" stroke="#9db2d6" stroke-width="2.2">
                 <circle cx="40" cy="34" r="18"/>
