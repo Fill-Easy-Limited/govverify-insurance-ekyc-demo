@@ -18,6 +18,7 @@ const SAMPLE = {
     nameEn: 'LI MING',
     nameZh: '李明',
     idNum: '110101199001011234',
+    mobile: '+86 138 **** 8821',
     dob: '1990-01-01',
     nation: '漢 (Han)',
     authority: '北京市公安局東城分局',
@@ -139,8 +140,8 @@ const JOURNEYS_MOBILE = [
     id: 'mcv-china-nfc',
     accent: 'nfc',
     icon: 'nfc',
-    label: 'MCV Visitors · China MPS NFC',
-    blurb: 'NFC Chip Read + Face Match + Signed Voucher (6 steps)',
+    label: 'MCV · China NFC + 3FV + NIA',
+    blurb: 'NFC Chip + Active Liveness + 3FV + Entry-Exit (8 steps)',
     steps: [
       {
         phase: 'Step 1 · Start MCV Onboarding',
@@ -199,44 +200,194 @@ const JOURNEYS_MOBILE = [
         }
       },
       {
-        phase: 'Step 5 · Auto-Fill + MPS Signed PDF Voucher',
-        title: 'Verified chip data + cryptographic PDF voucher',
-        user: 'All 10 official ID fields populate the onboarding form automatically. A digitally signed MPS PDF voucher is attached as permanent regulatory evidence.',
+        phase: 'Step 5 · China Mobile 3FV Check',
+        title: 'Verify +86 SIM real-name ownership (Mobile 3FV)',
+        user: 'The applicant confirms their Mainland mobile number (+86 138 **** 8821). GovVerify checks in real time that the SIM is registered to the exact same Name and 18-digit PRC ID just read from the NFC chip.',
+        system: 'GovVerify queries China Mobile, China Unicom, and China Telecom registries via /kyc/cn/mobile-3fv, returning a deterministic MATCH result to bind the customer’s mobile number to their verified PRC identity.',
+        trace: 'POST /kyc/cn/mobile-3fv\n→ 200 OK { "carrier": "CHINA_MOBILE", "result": "MATCH", "realNameBound": true }',
+        tags: ['China Mobile 3FV', '3 Major Carriers', 'Real-Name SIM Binding'],
+        screen: { type: 'sim-3fv' }
+      },
+      {
+        phase: 'Step 6 · China Entry-Exit Record (NIA)',
+        title: 'Verify Hong Kong border entry via NIA record',
+        user: 'To satisfy Hong Kong insurance MCV proof-of-presence rules without manual paper landing-slip uploads, the app retrieves the applicant’s official NIA Entry-Exit Record showing valid entry into Hong Kong.',
+        system: 'GovVerify invokes the National Immigration Administration (NIA) authorised retrieval service (/kyc/cn/entry-exit-record), parses the official record, and returns structured port, entry date, and valid stay status.',
+        trace: 'POST /kyc/cn/entry-exit-record\n→ 200 OK { "source": "NIA", "port": "HK_WEST_KOWLOON", "entryDate": "2026-12-28", "status": "VERIFIED" }',
+        tags: ['NIA Entry-Exit Record', 'HKIA MCV Presence', 'Zero Paper Slips'],
+        screen: { type: 'nia-eer' }
+      },
+      {
+        phase: 'Step 7 · Auto-Fill + MPS Signed PDF Voucher',
+        title: 'Verified chip data + 3FV + NIA + MPS voucher',
+        user: 'All 10 official ID fields, verified +86 mobile, and HK entry date populate the onboarding form automatically alongside the digitally signed MPS PDF voucher.',
         system: 'GovVerify returns UTF-8 JWE JSON plus a Base64-ZIP MPS-signed PDF carrying an X.509 v3 certificate (CN=公安部第三研究所, SHA256withRSA) — verifiable by any standard PDF library without SM2/SM3 dependencies.',
-        trace: 'Voucher Cert: CN=公安部第三研究所, Issuer=eID OMIC, Alg=SHA256withRSA\nHTTP /nfc/callback codes supported: 200 | 202 | 299 | 410',
-        tags: ['Signed PDF Voucher', 'Standard RSA-SHA256', 'Zero Typing'],
+        trace: 'Voucher Cert: CN=公安部第三研究所, Issuer=eID OMIC, Alg=SHA256withRSA\n3FV: MATCH · NIA Entry-Exit: VERIFIED (HK West Kowloon)',
+        tags: ['Signed PDF Voucher', '3FV + NIA Cleared', 'Zero Typing'],
         screen: {
           type: 'autofill',
           tone: 'pri',
-          banner: 'Verified by China MPS eID Golden Source',
+          banner: 'Verified: China MPS NFC + Mobile 3FV + NIA',
           cta: 'Confirm & Submit MCV Application',
           voucher: {
             title: 'MPS-Signed PDF Voucher Attached',
-            meta: 'X.509 v3 · SHA256withRSA · CN=公安部第三研究所',
+            meta: 'X.509 v3 · SHA256withRSA · 3FV & NIA Verified',
             tag: 'VALID CERT'
           },
           fields: [
             { k: 'Full Name', v: `${SAMPLE.mcv.nameZh} (${SAMPLE.mcv.nameEn})` },
             { k: 'PRC ID No.', v: '110101•••••••1234' },
-            { k: 'DOB / Ethnicity', v: `${SAMPLE.mcv.dob} · ${SAMPLE.mcv.nation}` },
-            { k: 'Issuing Authority', v: SAMPLE.mcv.authority },
+            { k: 'Verified Mobile (3FV)', v: SAMPLE.mcv.mobile },
+            { k: 'HK Entry (NIA)', v: '2026-12-28 · West Kowloon' },
             { k: 'Valid Until', v: SAMPLE.mcv.validUntil }
           ]
         }
       },
       {
-        phase: 'Step 6 · MCV Onboarding Complete',
+        phase: 'Step 8 · MCV Onboarding Complete',
         title: 'MCV customer verified & audit package archived',
-        user: 'The MCV onboarding application is approved immediately — cutting branch/remote KYC time from 10+ minutes to under 30 seconds.',
-        system: 'The insurer archives the verified profile & MPS PDF voucher in its own policy repository. Fill Easy immediately purges the transient payload from AWS HK memory (hard TTL ≤ 18 minutes).',
-        trace: 'STATUS: APPROVED · Voucher Archived by Insurer\nGBA Audit Log Recorded · 0B PII Retained on GovVerify',
-        tags: ['PIPL Art. 38 Compliant', 'PDPO Compliant', 'Zero PII Retained'],
+        user: 'The MCV onboarding application is approved end-to-end — combining PRC ID NFC, active liveness, Mobile 3FV, and NIA HK presence proof in under 45 seconds.',
+        system: 'The insurer archives the verified profile, 3FV/NIA audit logs & MPS PDF voucher in its own policy repository. Fill Easy immediately purges the transient payload from AWS HK memory (hard TTL ≤ 18 minutes).',
+        trace: 'STATUS: APPROVED · Voucher + 3FV + NIA Archived by Insurer\nGBA #202500031 Logged · 0B PII Retained on GovVerify',
+        tags: ['PIPL Art. 38 Compliant', 'HKIA MCV Ready', 'Zero PII Retained'],
         screen: {
           type: 'success',
           title: 'MCV Identity Verified',
-          sub: 'PRC ID chip authenticated with MPS Golden Source & signed voucher archived.',
-          card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · MPS eID` },
-          audit: 'MPS eID: AUTHENTIC · GBA #202500031: COMPLIANT\nX.509 Voucher: VERIFIED · Cache: PURGED'
+          sub: 'PRC ID NFC, Active Liveness, Mobile 3FV & NIA Entry-Exit Record all verified.',
+          card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · MPS + 3FV + NIA` },
+          audit: 'MPS eID: AUTHENTIC · 3FV: MATCH · NIA: HK ENTRY VALID\nGBA #202500031: COMPLIANT · Cache: PURGED'
+        }
+      }
+    ]
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* 3. HK LOGIN — iAM SMART SINGLE SIGN-ON (SSO)                       */
+  /* ------------------------------------------------------------------ */
+  {
+    id: 'hk-sso-login',
+    accent: 'iam',
+    icon: 'login',
+    label: 'HK Login · iAM Smart SSO',
+    blurb: 'Passwordless HK Policyholder Login (4 steps)',
+    steps: [
+      {
+        phase: 'SSO 1 / 4 · Policyholder Login',
+        title: 'Tap Login with iAM Smart on policyholder app',
+        user: 'A returning Hong Kong policyholder opens the insurer app and taps "Login with iAM Smart (智方便登入)" instead of typing a username, password, or SMS OTP.',
+        system: 'The insurer backend calls Fill Easy GovVerify POST /iamsmart/v2/request/auth with scope eidapi_auth and receives a Universal Link to launch HKSAR iAM Smart directly.',
+        trace: 'POST /iamsmart/v2/request/auth\n→ 200 OK { "scope": "eidapi_auth", "source": "iOS", "token": "sso_hk_912" }',
+        tags: ['iAM Smart SSO', 'Passwordless Login', 'Universal Link'],
+        screen: { type: 'sso-login', active: 'iam' }
+      },
+      {
+        phase: 'SSO 2 / 4 · Biometric Login Consent',
+        title: 'Confirm login in HKSAR iAM Smart app',
+        user: 'The real HKSAR iAM Smart app opens immediately. The policyholder approves login with Face ID / Touch ID and taps Continue.',
+        system: 'HKSAR DPO validates the citizen’s biometric login and redirects back to GovVerify’s AWS HK redirect bridge with a short-lived authorisation code.',
+        trace: 'GET /iamsmart/v2/redirect/user/auth?code=0a9c…&state=sso_hk_912\n→ HTTP 302 Location: insurerapp://sso/callback',
+        tags: ['HKSAR DPO iAM Smart', 'Biometric Auth', 'Zero Passwords'],
+        screen: { type: 'iam-consent', mode: 'login' }
+      },
+      {
+        phase: 'SSO 3 / 4 · Account Binding & Token Exchange',
+        title: 'GovVerify validates openID & issues SSO session',
+        user: 'A sub-2-second transition binds the verified iAM Smart openID to the customer’s policyholder profile automatically.',
+        system: 'Insurer backend polls POST /iamsmart/v2/callback/client, receives the JWE-encrypted openID token, matches the linked policy account, and starts an authenticated session.',
+        trace: 'POST /iamsmart/v2/callback/client\n→ 200 OK { "openID": "ims_open_88421", "accountLinked": true, "ttlPurged": true }',
+        tags: ['openID Account Link', 'Step-Up Ready', 'Zero PII Retained'],
+        screen: {
+          type: 'process',
+          tone: 'iam',
+          icon: 'login',
+          title: 'Signing In via iAM Smart…',
+          sub: 'Verifying openID & establishing policyholder session',
+          chips: [
+            'DPO authentication code validated',
+            'openID matched to active policy account',
+            'Transient session cache purged (0B PII)'
+          ]
+        }
+      },
+      {
+        phase: 'SSO 4 / 4 · Signed In',
+        title: 'Policyholder logged in under 3 seconds',
+        user: 'CHAN Tai Man lands straight in his policyholder dashboard — ready to view policies, submit claims, or update beneficiaries with zero password friction.',
+        system: 'Eliminates forgotten-password lockouts and SMS phishing risks while delivering auditable government-grade authentication.',
+        trace: 'STATUS: APPROVED · Session: SSO-HK-88421 · Auth Time: 2.4s\nTransient Cache Purged: 0 bytes retained',
+        tags: ['< 3s Login', 'Phishing-Resistant', 'High Conversion'],
+        screen: {
+          type: 'success',
+          title: 'Signed In via iAM Smart',
+          sub: 'Passwordless Hong Kong SSO verified via HKSAR DPO iAM Smart.',
+          card: { av: '陳', name: `${SAMPLE.hk.nameEn} · ${SAMPLE.hk.nameZh}`, line: `Policy ${SAMPLE.hk.policy} · iAM Smart SSO` },
+          audit: 'iAM Smart SSO: VERIFIED · openID Bound: YES\nPasswordless Session Active · Cache: PURGED'
+        }
+      }
+    ]
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* 4. MAINLAND LOGIN — CHINA SIM ONE-CLICK SSO (+86)                  */
+  /* ------------------------------------------------------------------ */
+  {
+    id: 'cn-sim-login',
+    accent: 'sim',
+    icon: 'sim',
+    label: 'Mainland Login · China SIM',
+    blurb: '+86 One-Click Carrier Login & OTP (4 steps)',
+    steps: [
+      {
+        phase: 'SIM SSO 1 / 4 · Mainland Policyholder Login',
+        title: 'Tap China SIM One-Click Login (+86)',
+        user: 'A Mainland policyholder opens the insurer app and taps "China SIM One-Click Login (+86)" for instant passwordless sign-in across China Mobile, China Unicom, and China Telecom.',
+        system: 'The insurer app initialises Fill Easy’s China SIM SDK to silently pre-fetch the active SIM’s masked mobile token directly from the Mainland carrier gateway.',
+        trace: 'GovVerifySimSdk.preLogin({ carriers: ["CMCC","CUCC","CTCC"] })\n→ 200 OK { "maskedPhone": "+86 138****8821", "carrier": "CHINA_MOBILE" }',
+        tags: ['China SIM SDK', '3 Major Carriers', 'Zero OTP Typing'],
+        screen: { type: 'sso-login', active: 'sim' }
+      },
+      {
+        phase: 'SIM SSO 2 / 4 · Carrier One-Tap Sheet',
+        title: 'One-tap login with active Mainland SIM number',
+        user: 'The carrier authentication sheet displays the policyholder’s masked SIM number (+86 138 **** 8821). One tap authenticates directly with China Mobile — no 6-digit SMS code to wait for or type.',
+        system: 'Carrier cellular data gateway verifies SIM hardware possession in real time. Where the phone is on Wi-Fi only or roaming, the SDK falls back cleanly to +86 SMS OTP.',
+        trace: 'Carrier Gateway Token Issued → China Mobile SIM Possession Verified\nFallback Ready: +86 SMS OTP (Wi-Fi / Roaming / Desktop)',
+        tags: ['One-Tap Carrier Auth', 'SIM Possession Proof', 'SMS OTP Fallback'],
+        screen: { type: 'sim-oneclick' }
+      },
+      {
+        phase: 'SIM SSO 3 / 4 · Token Exchange & Account Match',
+        title: 'GovVerify resolves carrier token to policy account',
+        user: 'The app confirms the verified +86 number against the policyholder’s previously 3FV-bound account in under 1.5 seconds.',
+        system: 'Insurer backend submits the one-time carrier token to Fill Easy GovVerify POST /auth/cn/sim-oneclick, receives the verified mobile number over JWE, and issues a signed session.',
+        trace: 'POST /auth/cn/sim-oneclick\n→ 200 OK { "mobile": "+86138****8821", "3fvBound": true, "ttlPurged": true }',
+        tags: ['Bound to 3FV Identity', 'JWE Encrypted', 'Zero PII Retained'],
+        screen: {
+          type: 'process',
+          tone: 'pri',
+          icon: 'sim',
+          title: 'Verifying China SIM Token…',
+          sub: 'Authenticating directly via Mainland carrier gateway',
+          chips: [
+            'China Mobile carrier token verified',
+            'Matched to 3FV-bound policyholder account',
+            'Transient payload purged (0B PII retained)'
+          ]
+        }
+      },
+      {
+        phase: 'SIM SSO 4 / 4 · Signed In',
+        title: 'Mainland policyholder logged in under 2 seconds',
+        user: 'LI MING signs in effortlessly with a single tap — enjoying the same frictionless mobile login experience Mainland users expect from leading super-apps.',
+        system: 'Pairs seamlessly with China MPS eID NFC + Mobile 3FV onboarding for end-to-end MCV lifecycle identity assurance.',
+        trace: 'STATUS: APPROVED · Session: SSO-CN-50912 · Auth Time: 1.6s\nCarrier Auth: PASS · Cache Purged (0B)',
+        tags: ['< 2s One-Click Login', 'MCV Experience', 'Zero Passwords'],
+        screen: {
+          type: 'success',
+          title: 'Signed In via China SIM',
+          sub: 'One-tap Mainland carrier authentication completed without SMS OTP delay.',
+          card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · China SIM SSO` },
+          audit: 'Carrier Auth: CHINA MOBILE PASS · 3FV Linked: YES\nOne-Click Session Active · Cache: PURGED'
         }
       }
     ]
@@ -528,8 +679,8 @@ const JOURNEYS_WEB = [
     id: 'web-mcv-nfc',
     accent: 'nfc',
     icon: 'nfc',
-    label: 'MCV Visitors · China MPS NFC',
-    blurb: 'Web QR Hand-Off → Mobile NFC Tap → Voucher (5 steps)',
+    label: 'MCV · China NFC + 3FV + NIA',
+    blurb: 'Web QR → NFC + 3FV + NIA Entry-Exit (6 steps)',
     steps: [
       {
         phase: 'Web 1 / 5 · Start MCV Web Flow',
@@ -571,45 +722,163 @@ const JOURNEYS_WEB = [
         }
       },
       {
-        phase: 'Web 4 / 5 · Web Auto-Fill + Voucher',
+        phase: 'Web 4 / 6 · Mobile 3FV & NIA Entry-Exit',
+        title: 'Verify +86 Mobile 3FV & NIA HK Entry-Exit Record',
+        user: 'Before auto-filling the desktop proposal, GovVerify clears two MCV compliance checks automatically: China Mobile 3FV real-name SIM ownership and NIA Entry-Exit proof of valid entry into Hong Kong.',
+        system: 'Backend calls /kyc/cn/mobile-3fv and /kyc/cn/entry-exit-record using the chip-verified Name and PRC ID — returning instant PASS flags without manual landing-slip uploads.',
+        trace: 'POST /kyc/cn/mobile-3fv → MATCH (China Mobile)\nPOST /kyc/cn/entry-exit-record → VERIFIED (HK West Kowloon · 2026-12-28)',
+        tags: ['China Mobile 3FV', 'NIA Entry-Exit Record', 'HKIA MCV Ready'],
+        screen: { type: 'web-mcv-checks' },
+        phone: { type: 'nia-eer' }
+      },
+      {
+        phase: 'Web 5 / 6 · Web Auto-Fill + Voucher',
         title: 'Desktop form populated + MPS PDF voucher ready',
-        user: 'LI MING’s verified PRC ID details appear immediately in the desktop browser alongside the verifiable MPS X.509 RSA-SHA256 PDF voucher.',
+        user: 'LI MING’s verified PRC ID details, 3FV mobile, and HK entry date appear immediately in the desktop browser alongside the verifiable MPS X.509 RSA-SHA256 PDF voucher.',
         system: 'The Web portal displays the auto-filled fields and attaches the signed voucher directly to the MCV underwriting file.',
-        trace: 'Voucher: CN=公安部第三研究所 · SHA256withRSA · Standard PDF Verified',
-        tags: ['MPS Signed Voucher', 'Zero Typing', '100% Chip Accuracy'],
+        trace: 'Voucher: CN=公安部第三研究所 · SHA256withRSA · 3FV & NIA Verified',
+        tags: ['MPS Signed Voucher', '3FV + NIA Cleared', 'Zero Typing'],
         screen: {
           type: 'web-autofill',
           tone: 'pri',
-          banner: 'Verified by China MPS eID — Data Received from Phone',
+          banner: 'Verified: China MPS NFC + Mobile 3FV + NIA',
           cta: 'Confirm & Submit MCV Application',
           voucher: {
             title: 'MPS-Signed PDF Voucher Attached',
-            meta: 'X.509 v3 · SHA256withRSA · CN=公安部第三研究所',
+            meta: 'X.509 v3 · SHA256withRSA · 3FV & NIA Verified',
             tag: 'VALID CERT'
           },
           fields: [
             { k: 'Full Name', v: `${SAMPLE.mcv.nameZh} (${SAMPLE.mcv.nameEn})` },
             { k: 'PRC ID No.', v: '110101•••••••1234' },
-            { k: 'Date of Birth', v: SAMPLE.mcv.dob },
-            { k: 'Valid Until', v: SAMPLE.mcv.validUntil }
+            { k: 'Mobile (3FV)', v: SAMPLE.mcv.mobile },
+            { k: 'HK Entry (NIA)', v: '2026-12-28 · West Kowloon' }
           ]
         },
         phone: { type: 'idle', hint: 'Sent to desktop portal', ok: true }
       },
       {
-        phase: 'Web 5 / 5 · Completed',
+        phase: 'Web 6 / 6 · Completed',
         title: 'MCV web onboarding approved & purged',
-        user: 'The MCV customer’s policy onboarding completes in under 35 seconds with bank-grade compliance evidence.',
-        system: 'Zero persistent PII stored by Fill Easy; full GBA #202500031 & MPS voucher proof retained solely inside the insurer’s systems.',
-        trace: 'STATUS: APPROVED · GBA #202500031 Logged · Transient Cache Purged',
+        user: 'The MCV customer’s policy onboarding completes in under 45 seconds with bank-grade compliance evidence.',
+        system: 'Zero persistent PII stored by Fill Easy; full GBA #202500031, 3FV, NIA & MPS voucher proof retained solely inside the insurer’s systems.',
+        trace: 'STATUS: APPROVED · GBA #202500031 + 3FV + NIA Logged · Cache Purged',
         tags: ['PIPL + PDPO', 'Zero PII Retained', 'HKIA GL14 Ready'],
         screen: {
           type: 'web-success',
           title: 'MCV Verification Complete',
-          sub: 'China Resident ID NFC chip verified with MPS Golden Source & signed voucher archived.',
-          card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · MPS eID` }
+          sub: 'China ID NFC, Active Liveness, Mobile 3FV & NIA Entry-Exit Record verified.',
+          card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · MPS + 3FV + NIA` }
         },
         phone: { type: 'idle', hint: 'Done · Verified', ok: true }
+      }
+    ]
+  },
+  {
+    id: 'web-hk-sso',
+    accent: 'iam',
+    icon: 'login',
+    label: 'HK Login · iAM Smart SSO',
+    blurb: 'Desktop QR → iAM Smart Biometric Login (4 steps)',
+    steps: [
+      {
+        phase: 'Web SSO 1 / 4 · Portal Login',
+        title: 'Choose Login with iAM Smart on Web Portal',
+        user: 'A returning Hong Kong policyholder clicks "Login with iAM Smart" on the desktop portal for instant passwordless sign-in.',
+        system: 'Insurer backend calls POST /iamsmart/v2/request/auth with source PC_Browser and receives a one-time DPO login QR session.',
+        trace: 'POST /iamsmart/v2/request/auth { "source": "PC_Browser", "scope": "eidapi_auth" }',
+        tags: ['iAM Smart SSO', 'Desktop QR Login', 'Passwordless'],
+        screen: { type: 'web-login', active: 'iam' },
+        phone: { type: 'idle', hint: 'Open iAM Smart to scan QR' }
+      },
+      {
+        phase: 'Web SSO 2 / 4 · Scan QR & Approve',
+        title: 'Scan desktop QR & approve in iAM Smart app',
+        user: 'The portal renders the real HKSAR iAM Smart login QR page. The policyholder scans it on their phone and approves login with Face ID.',
+        system: 'GovVerify receives the DPO callback on AWS HK and updates the polling token from HTTP 202 (Pending) to HTTP 200 (Ready).',
+        trace: 'POST /iamsmart/v2/callback/client → HTTP 202 → HTTP 200 OK (openID)',
+        tags: ['HKSAR DPO QR', 'Biometric Auth', 'Real-Time Sync'],
+        screen: { type: 'web-qr', mode: 'iam', state: 'waiting' },
+        phone: { type: 'iam-consent', mode: 'login' }
+      },
+      {
+        phase: 'Web SSO 3 / 4 · Session Confirmed',
+        title: 'iAM Smart openID matched to policyholder account',
+        user: 'The desktop portal confirms authentication immediately and logs the customer into their active policy dashboard.',
+        system: 'GovVerify purges the transient openID payload immediately upon insurer pickup (0 bytes PII retained).',
+        trace: 'openID: ims_open_88421 Matched → JWT Issued · Cache Purged (0B)',
+        tags: ['openID Bound', 'Zero PII Retained', 'Fast SSO'],
+        screen: { type: 'web-qr', mode: 'iam', state: 'confirmed' },
+        phone: { type: 'idle', hint: 'Login approved', ok: true }
+      },
+      {
+        phase: 'Web SSO 4 / 4 · Signed In',
+        title: 'Signed in to Web Portal via iAM Smart SSO',
+        user: 'CHAN Tai Man accesses his policy servicing dashboard with zero password or SMS OTP friction.',
+        system: 'Full DPO login audit trail logged without storing citizen PII.',
+        trace: 'STATUS: APPROVED · Session: SSO-WEB-HK-88421 · 0B PII Retained',
+        tags: ['Passwordless SSO', 'Phishing-Resistant', 'HKIA GL14 Ready'],
+        screen: {
+          type: 'web-success',
+          title: 'Signed In via iAM Smart SSO',
+          sub: 'Passwordless desktop portal login confirmed via HKSAR iAM Smart.',
+          card: { av: '陳', name: `${SAMPLE.hk.nameEn} · ${SAMPLE.hk.nameZh}`, line: `Policy ${SAMPLE.hk.policy} · iAM Smart SSO` }
+        },
+        phone: { type: 'idle', hint: 'Signed in', ok: true }
+      }
+    ]
+  },
+  {
+    id: 'web-cn-sim',
+    accent: 'sim',
+    icon: 'sim',
+    label: 'Mainland Login · China SIM',
+    blurb: 'Web +86 Login → Carrier / OTP Confirm (4 steps)',
+    steps: [
+      {
+        phase: 'Web SIM 1 / 4 · Mainland Portal Login',
+        title: 'Select China SIM / +86 Login on Web Portal',
+        user: 'A returning Mainland policyholder selects "China SIM / +86 Login" on the desktop portal to sign in using their 3FV-registered Mainland mobile number.',
+        system: 'Because desktop browsers cannot read a phone SIM directly, GovVerify supports mobile One-Click confirmation or automatic +86 SMS OTP fallback.',
+        trace: 'POST /auth/cn/sim-login/init { "channel": "WEB", "mobile": "+86138****8821" }',
+        tags: ['China SIM SSO', 'Desktop Fallback', '3 Major Carriers'],
+        screen: { type: 'web-login', active: 'sim' },
+        phone: { type: 'idle', hint: 'Confirm +86 login on phone' }
+      },
+      {
+        phase: 'Web SIM 2 / 4 · Mobile Confirm / +86 OTP',
+        title: 'Confirm via China Mobile One-Click or +86 SMS OTP',
+        user: 'The policyholder taps One-Click Confirm on their Mainland SIM phone (or enters the 6-digit +86 SMS OTP on desktop).',
+        system: 'GovVerify validates the carrier token or OTP against the policyholder’s 3FV-verified mobile number.',
+        trace: 'Carrier Gateway / +86 OTP Validated → China Mobile Match Confirmed',
+        tags: ['One-Click Confirm', '+86 SMS OTP Fallback', 'Carrier Verified'],
+        screen: { type: 'web-sim-login', state: 'waiting' },
+        phone: { type: 'sim-oneclick' }
+      },
+      {
+        phase: 'Web SIM 3 / 4 · Carrier Verified',
+        title: 'Verified +86 session synced to desktop browser',
+        user: 'The browser displays instant confirmation and loads the policyholder’s account.',
+        system: 'GovVerify issues the verified callback to the insurer backend and purges transient token state immediately.',
+        trace: 'POST /auth/cn/sim-oneclick → 200 OK · 3FV Account Linked · Cache Purged',
+        tags: ['Bound to 3FV Identity', 'Instant Sync', 'Zero PII Retained'],
+        screen: { type: 'web-sim-login', state: 'confirmed' },
+        phone: { type: 'idle', hint: 'Confirmed · Signed in', ok: true }
+      },
+      {
+        phase: 'Web SIM 4 / 4 · Signed In',
+        title: 'Mainland policyholder signed in on Web Portal',
+        user: 'LI MING accesses his policies, claims, and servicing tools seamlessly across both Hong Kong and Mainland channels.',
+        system: 'Unified authentication layer spanning HK iAM Smart SSO and Mainland China SIM Login on the same AWS HK tenant.',
+        trace: 'STATUS: APPROVED · Session: SSO-WEB-CN-50912 · 0B PII Retained',
+        tags: ['Unified Login Layer', 'MCV Experience', 'Zero Passwords'],
+        screen: {
+          type: 'web-success',
+          title: 'Signed In via China SIM',
+          sub: 'Mainland +86 policyholder login verified via carrier gateway & synced to Web Portal.',
+          card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · China SIM SSO` }
+        },
+        phone: { type: 'idle', hint: 'Signed in', ok: true }
       }
     ]
   },

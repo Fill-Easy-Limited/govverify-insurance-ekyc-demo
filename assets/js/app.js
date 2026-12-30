@@ -23,7 +23,9 @@
     'chevron-right': '<path d="M9 5l7 7-7 7"/>',
     'file-check': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M8.6 14.5l2 2 3.4-3.4"/>',
     face: '<rect x="4" y="4" width="16" height="16" rx="5"/><path d="M9 9.2v.8M15 9.2v.8"/><path d="M9.2 14.5c1.4 1.2 4.2 1.2 5.6 0"/>',
-    scan: '<path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16"/><line x1="4.5" y1="12" x2="19.5" y2="12"/>'
+    scan: '<path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16"/><line x1="4.5" y1="12" x2="19.5" y2="12"/>',
+    login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>',
+    sim: '<path d="M6 3h8l4 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><rect x="8" y="11" width="8" height="6" rx="1"/><line x1="12" y1="11" x2="12" y2="17"/>'
   };
 
   function svg(name, cls) {
@@ -112,9 +114,13 @@
       }
 
       case 'iam-consent': {
-        const sign = sc.mode === 'sign';
-        const imgSrc = sign ? 'assets/img/iam_sign.webp' : 'assets/img/iam_eme.webp';
-        const altTxt = sign ? 'iAM Smart+ Digital Signing screen' : 'iAM Smart Provide e-ME Profile screen';
+        const mode = sc.mode || 'auth';
+        const imgSrc = mode === 'sign'
+          ? 'assets/img/iam_sign.webp'
+          : (mode === 'login' ? 'assets/img/iam_login.webp' : 'assets/img/iam_eme.webp');
+        const altTxt = mode === 'sign'
+          ? 'iAM Smart+ Digital Signing screen'
+          : (mode === 'login' ? 'iAM Smart SSO Login screen' : 'iAM Smart Provide e-ME Profile screen');
         return `<div class="scr scr--real">
           ${sb(true)}
           <div class="real-screen">
@@ -124,6 +130,83 @@
           </div>
         </div>`;
       }
+
+      case 'sso-login': {
+        const isI = sc.active === 'iam', isS = sc.active === 'sim';
+        return `<div class="scr">
+          ${sb()}${appbar('Policyholder Login')}
+          <div class="onb">
+            <div class="onb__hero">
+              <small>GovVerify · Passwordless SSO</small>
+              <h4>Welcome Back</h4>
+              <p>Sign in instantly with government or carrier-verified identity — zero passwords.</p>
+            </div>
+            <div class="onb__lbl">Choose instant sign-in</div>
+
+            <div class="opt-card opt-card--iam ${isI ? 'focus tap tap--iam' : ''}">
+              <div class="opt-card__ic" style="background:#fff;border:1px solid var(--iam-100)">${imsLogo(false, 20, 25)}</div>
+              <div><b>Login with iAM Smart</b><span>Hong Kong SSO · Biometric openID</span></div>
+              <span class="chev">${svg('chevron-right')}</span>${finger(isI)}
+            </div>
+
+            <div class="opt-card ${isS ? 'focus tap' : ''}">
+              <div class="opt-card__ic" style="background:#E0F2FE;color:#026AA2">${svg('sim')}</div>
+              <div><b>China SIM One-Click Login</b><span>+86 China Mobile / Unicom / Telecom</span></div>
+              <span class="chev">${svg('chevron-right')}</span>${finger(isS)}
+            </div>
+
+            <div class="onb__sec">${svg('lock')} Passwordless SSO · Account Bound via GovVerify</div>
+          </div>
+        </div>`;
+      }
+
+      case 'sim-oneclick':
+        return `<div class="scr">
+          ${sb()}${appbar('China SIM SSO')}
+          <div class="sim-sheet">
+            <span class="sim-badge">${svg('sim')} China Mobile · Carrier Gateway</span>
+            <small style="font-size:.68rem;color:var(--t3);font-weight:600">Current SIM Number Detected</small>
+            <div class="sim-num">+86 138 **** 8821</div>
+            <div class="sim-carrier">China Mobile Authentication Service (中國移動認證)</div>
+            <div class="pill-btn tap" style="background:linear-gradient(180deg,#0284C7,#0369A1)">One-Tap Login (+86 一鍵登入)${finger(true)}</div>
+            <div class="sim-consent"><i>✓</i><span>I agree to authenticate this mobile number silently via China Mobile / Unicom / Telecom carrier gateway (no SMS OTP required).</span></div>
+            <div class="sim-alt">Use another +86 number / SMS OTP fallback ›</div>
+          </div>
+        </div>`;
+
+      case 'sim-3fv':
+        return `<div class="scr">
+          ${sb()}${appbar('Mobile 3FV')}
+          <div class="sim-sheet" style="padding-top:.85rem">
+            <span class="sim-badge">${svg('shield-check')} China Telecom 3-Factor Check</span>
+            <h4 style="font-size:1rem;font-weight:800;color:var(--ink)">SIM Real-Name Binding Verified</h4>
+            <div class="sim-factors">
+              <div class="sim-factor"><div><small>Verified Name (MPS Chip)</small><b>${SAMPLE.mcv.nameZh} (${SAMPLE.mcv.nameEn})</b></div><span class="okpill">✓ MATCH</span></div>
+              <div class="sim-factor"><div><small>PRC Resident ID</small><b>110101•••••••1234</b></div><span class="okpill">✓ MATCH</span></div>
+              <div class="sim-factor"><div><small>Mainland Mobile (+86)</small><b>${SAMPLE.mcv.mobile}</b></div><span class="okpill">✓ MATCH</span></div>
+              <div class="sim-factor"><div><small>Carrier Registry</small><b>China Mobile (中國移動)</b></div><span class="okpill">3FV PASS</span></div>
+            </div>
+            <div class="pill-btn pill-btn--green tap">Continue to Entry-Exit Check${finger(true)}</div>
+          </div>
+        </div>`;
+
+      case 'nia-eer':
+        return `<div class="scr">
+          ${sb()}${appbar('NIA Entry-Exit')}
+          <div class="sim-sheet" style="padding-top:.85rem">
+            <span class="sim-badge" style="color:var(--pri-d);background:var(--pri-50);border-color:var(--pri-100)">${svg('file-check')} National Immigration Admin (NIA)</span>
+            <h4 style="font-size:1rem;font-weight:800;color:var(--ink)">HK Border Entry Verified</h4>
+            <div class="nia-stamp">
+              <div class="nia-stamp__hdr"><span>NIA 出入境記錄核驗</span><span style="color:var(--green-d)">● VALID IN HK</span></div>
+              <div class="nia-stamp__row"><span>Holder</span><b>${SAMPLE.mcv.nameZh} (${SAMPLE.mcv.nameEn})</b></div>
+              <div class="nia-stamp__row"><span>Travel Document</span><b>EEP · C88••••92</b></div>
+              <div class="nia-stamp__row"><span>Latest HK Entry</span><b>2026-12-28 10:14</b></div>
+              <div class="nia-stamp__row"><span>Control Point</span><b>HK West Kowloon</b></div>
+              <div class="nia-stamp__row"><span>HKIA MCV Rule</span><b style="color:var(--green-d)">Presence Confirmed ✓</b></div>
+            </div>
+            <div class="pill-btn tap">Attach Proof &amp; Review Form${finger(true)}</div>
+          </div>
+        </div>`;
 
       case 'nfc':
         return `<div class="scr scr--nfc">
@@ -442,6 +525,73 @@
                     <span>${c.sub}</span>
                   </div>`).join('')}
               </div>
+            </div>
+          </div>
+        </div>`;
+
+      case 'web-login': {
+        const isI = sc.active === 'iam', isS = sc.active === 'sim';
+        return `<div class="web">${wnav()}
+          <div class="web-body">
+            <div class="web-grid2">
+              <div class="web-hero">
+                <h3>Policyholder Portal Sign-In</h3>
+                <p>Passwordless Single Sign-On for both Hong Kong and Mainland China policyholders.</p>
+                <ul>
+                  <li>${svg('shield-check')} HKSAR iAM Smart Biometric SSO (QR)</li>
+                  <li>${svg('sim')} Mainland +86 China SIM One-Click / OTP</li>
+                  <li>${svg('lock')} Bound to verified policy account · 0 passwords</li>
+                </ul>
+              </div>
+              <div class="web-card">
+                <h4>Sign in to your account</h4>
+                <div class="opt-card opt-card--iam ${isI ? 'focus tap tap--iam' : ''}">
+                  <div class="opt-card__ic" style="background:#fff;border:1px solid var(--iam-100)">${imsLogo(false, 20, 25)}</div>
+                  <div><b>Login with iAM Smart</b><span>Scan QR in iAM Smart App</span></div>
+                  <span class="chev">${svg('chevron-right')}</span>${finger(isI)}
+                </div>
+                <div class="opt-card ${isS ? 'focus tap' : ''}" style="margin-bottom:0">
+                  <div class="opt-card__ic" style="background:#E0F2FE;color:#026AA2">${svg('sim')}</div>
+                  <div><b>China SIM / +86 Login</b><span>Mobile One-Click or SMS OTP</span></div>
+                  <span class="chev">${svg('chevron-right')}</span>${finger(isS)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      case 'web-sim-login': {
+        const done = sc.state === 'confirmed';
+        return `<div class="web">${wnav()}
+          <div class="web-body">
+            <div class="web-card web-card--center">
+              <span class="sim-badge" style="margin-bottom:.45rem">${svg('sim')} China SIM Carrier Auth · +86</span>
+              <h4>${done ? 'Carrier Login Confirmed' : 'Confirm +86 Login on Mobile'}</h4>
+              <p style="font-size:.74rem;color:var(--t3);margin-bottom:.55rem">Account mobile: <b>+86 138 **** 8821</b> (China Mobile)</p>
+              <div class="otp-boxes"><i>6</i><i>8</i><i>4</i><i>2</i><i>1</i><i>9</i></div>
+              <div class="web-status ${done ? 'ok' : ''}">
+                ${done
+                  ? `${svg('check')} Carrier Gateway Verified · Issuing Policyholder JWT`
+                  : `<span class="wdot"></span> Waiting for One-Click confirmation or +86 SMS OTP…`}
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      case 'web-mcv-checks':
+        return `<div class="web">${wnav()}
+          <div class="web-body">
+            <div class="web-card" style="max-width:520px;margin:auto;width:100%">
+              <div class="cs__banner">${svg('shield-check')} <span>MCV Secondary Compliance Checks Cleared</span></div>
+              <div class="web-fields">
+                <div class="web-field"><label>China Mobile 3FV</label><b>+86 138****8821 · MATCH ${svg('check')}</b></div>
+                <div class="web-field"><label>Carrier Registry</label><b>China Mobile (Real-Name) ${svg('check')}</b></div>
+                <div class="web-field"><label>NIA Entry-Exit Record</label><b>HK West Kowloon · 2026-12-28 ${svg('check')}</b></div>
+                <div class="web-field"><label>HKIA MCV Presence</label><b>Valid Stay in Hong Kong ${svg('check')}</b></div>
+              </div>
+              <div class="pill-btn" style="max-width:290px;margin:0 auto">Proceed to Auto-Filled Proposal</div>
             </div>
           </div>
         </div>`;
