@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GovVerify · End-to-End Insurance eKYC Onboarding Demo — Fill Easy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="top__brand">
+    <span class="brand brand--hdr">
+      <span class="brand__badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.5 4.5 5.5v5.6c0 4.7 3.2 8 7.5 10.3 4.3-2.3 7.5-5.6 7.5-10.3V5.5L12 2.5Z"/>
+          <path d="M8.8 12l2.2 2.2 4.3-4.5"/>
+        </svg>
+      </span>
+      <span class="brand__txt">
+        <b>Fill Easy</b>
+        <small>GOVVERIFY eKYC</small>
+      </span>
+    </span>
+    <span class="top__sub" id="topSub">End-to-End Insurance eKYC Onboarding Demo</span>
+  </div>
+  <div class="top__meta">
+    <div class="lang" id="langToggle" role="group" aria-label="Language">
+      <button class="lang__btn active" data-lang="en" type="button">EN</button>
+      <button class="lang__btn" data-lang="tc" type="button">繁</button>
+      <button class="lang__btn" data-lang="sc" type="button">简</button>
+    </div>
+    <span class="top__demo" id="demoBadge">Interactive Demo</span>
+    <span class="top__credit" id="topCredit">Powered by Fill Easy GovVerify</span>
+  </div>
+</header>
+
+<main class="demo">
+  <div class="demo__intro">
+    <div class="demo__eyebrow" id="introEyebrow">HKIA GL14 · DPO iAM Smart+ · PRC MPS eID NFC · GBA #202500031</div>
+    <h1 id="introH">End-to-End Insurance eKYC Verification</h1>
+    <p id="introP">Step through how Hong Kong residents, Mainland Chinese visitors (MCV), and overseas customers complete verified digital onboarding — from first tap to signed policy and audit proof.</p>
+  </div>
+
+  <div class="platform" id="platformToggle" role="tablist" aria-label="Channel">
+    <button class="platform__btn active" data-platform="mobile" role="tab" type="button">
+      <span class="ic ic-phone"></span>
+      <span class="platform__lbl">Mobile App</span>
+    </button>
+    <button class="platform__btn" data-platform="web" role="tab" type="button">
+      <span class="ic ic-desktop"></span>
+      <span class="platform__lbl">Web Portal</span>
+    </button>
+  </div>
+
+  <div class="demo__tabs" id="journeyTabs" role="tablist"></div>
+
+  <div class="demo__stage">
+    <div class="demo__viewport">
+      <div id="stageHost"></div>
+
+      <div class="demo__controls">
+        <button class="jc-btn" id="btnPrev" aria-label="Previous step" type="button">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <button class="jc-btn jc-btn--play" id="btnPlay" aria-label="Auto-play" type="button">
+          <span class="jc-play__ic" id="playIcon"></span>
+          <span class="jc-play__label" id="playLabel">Auto-play</span>
+          <span class="jc-play__prog"></span>
+        </button>
+        <button class="jc-btn" id="btnNext" aria-label="Next step" type="button">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <div class="demo__hint" id="demoHint">Click Next, press ← / → keys, or Auto-play to walk through end-to-end.</div>
+    </div>
+
+    <aside class="panel">
+      <div class="panel__top">
+        <span class="panel__phase" id="stepPhase">Phase</span>
+        <span class="panel__count" id="stepCounter">1 / 6</span>
+      </div>
+      <div class="panel__progress"><span id="journeyProgress"></span></div>
+
+      <h2 class="panel__title" id="stepTitle"></h2>
+
+      <div class="panel__block panel__block--user">
+        <div class="panel__label"><span class="ic ic-user"></span> <span id="lblCustomer">Customer &amp; Front-End UX</span></div>
+        <p id="userAction"></p>
+      </div>
+
+      <div class="panel__block panel__block--sys">
+        <div class="panel__label"><span class="ic ic-cog"></span> <span id="lblSystem">Behind the Scenes (GovVerify &amp; Insurer API)</span></div>
+        <p id="systemAction"></p>
+      </div>
+
+      <div class="panel__trace" id="traceWrap">
+        <div class="panel__trace-hdr">
+          <span class="panel__trace-dot"></span>
+          <span id="lblTrace">End-to-End API &amp; Compliance Trace</span>
+        </div>
+        <code id="stepTrace"></code>
+      </div>
+
+      <div class="panel__tags" id="stepTags"></div>
+
+      <div class="panel__dots" id="stepDots"></div>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <span id="footNote">Interactive end-to-end concept demo prepared by Fill Easy Limited. All identities, policy numbers, and certificates shown are synthetic sample data.</span>
+  <span id="footMeta">Fill Easy Limited · GovVerify (ISO/IEC 27001:2022 · GBA #202500031)</span>
+</footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
