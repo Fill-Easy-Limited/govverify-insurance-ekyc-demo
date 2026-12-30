@@ -140,8 +140,8 @@ const JOURNEYS_MOBILE = [
     id: 'mcv-china-nfc',
     accent: 'nfc',
     icon: 'nfc',
-    label: 'MCV · China NFC + 3FV + NIA',
-    blurb: 'NFC Chip + Active Liveness + 3FV + Entry-Exit (8 steps)',
+    label: 'MCV · China NFC + 3FV',
+    blurb: 'NFC Chip + Active Liveness + Mobile 3FV (7 steps)',
     steps: [
       {
         phase: 'Step 1 · Start MCV Onboarding',
@@ -209,53 +209,119 @@ const JOURNEYS_MOBILE = [
         screen: { type: 'sim-3fv' }
       },
       {
-        phase: 'Step 6 · China Entry-Exit Record (NIA)',
-        title: 'Verify Hong Kong border entry via NIA record',
-        user: 'To satisfy Hong Kong insurance MCV proof-of-presence rules without manual paper landing-slip uploads, the app retrieves the applicant’s official NIA Entry-Exit Record showing valid entry into Hong Kong.',
-        system: 'GovVerify invokes the National Immigration Administration (NIA) authorised retrieval service (/kyc/cn/entry-exit-record), parses the official record, and returns structured port, entry date, and valid stay status.',
-        trace: 'POST /kyc/cn/entry-exit-record\n→ 200 OK { "source": "NIA", "port": "HK_WEST_KOWLOON", "entryDate": "2026-12-28", "status": "VERIFIED" }',
-        tags: ['NIA Entry-Exit Record', 'HKIA MCV Presence', 'Zero Paper Slips'],
-        screen: { type: 'nia-eer' }
-      },
-      {
-        phase: 'Step 7 · Auto-Fill + MPS Signed PDF Voucher',
-        title: 'Verified chip data + 3FV + NIA + MPS voucher',
-        user: 'All 10 official ID fields, verified +86 mobile, and HK entry date populate the onboarding form automatically alongside the digitally signed MPS PDF voucher.',
+        phase: 'Step 6 · Auto-Fill + MPS Signed PDF Voucher',
+        title: 'Verified chip data + 3FV + MPS voucher',
+        user: 'All 10 official ID fields and verified +86 mobile populate the onboarding form automatically alongside the digitally signed MPS PDF voucher.',
         system: 'GovVerify returns UTF-8 JWE JSON plus a Base64-ZIP MPS-signed PDF carrying an X.509 v3 certificate (CN=公安部第三研究所, SHA256withRSA) — verifiable by any standard PDF library without SM2/SM3 dependencies.',
-        trace: 'Voucher Cert: CN=公安部第三研究所, Issuer=eID OMIC, Alg=SHA256withRSA\n3FV: MATCH · NIA Entry-Exit: VERIFIED (HK West Kowloon)',
-        tags: ['Signed PDF Voucher', '3FV + NIA Cleared', 'Zero Typing'],
+        trace: 'Voucher Cert: CN=公安部第三研究所, Issuer=eID OMIC, Alg=SHA256withRSA\nMobile 3FV: MATCH (China Mobile) · Ready for Optional EER Check',
+        tags: ['Signed PDF Voucher', '3FV Cleared', 'Zero Typing'],
         screen: {
           type: 'autofill',
           tone: 'pri',
-          banner: 'Verified: China MPS NFC + Mobile 3FV + NIA',
+          banner: 'Verified: China MPS NFC + Mobile 3FV',
           cta: 'Confirm & Submit MCV Application',
           voucher: {
             title: 'MPS-Signed PDF Voucher Attached',
-            meta: 'X.509 v3 · SHA256withRSA · 3FV & NIA Verified',
+            meta: 'X.509 v3 · SHA256withRSA · CN=公安部第三研究所',
             tag: 'VALID CERT'
           },
           fields: [
             { k: 'Full Name', v: `${SAMPLE.mcv.nameZh} (${SAMPLE.mcv.nameEn})` },
             { k: 'PRC ID No.', v: '110101•••••••1234' },
             { k: 'Verified Mobile (3FV)', v: SAMPLE.mcv.mobile },
-            { k: 'HK Entry (NIA)', v: '2026-12-28 · West Kowloon' },
+            { k: 'Issuing Authority', v: SAMPLE.mcv.authority },
             { k: 'Valid Until', v: SAMPLE.mcv.validUntil }
           ]
         }
       },
       {
-        phase: 'Step 8 · MCV Onboarding Complete',
+        phase: 'Step 7 · MCV Onboarding Complete',
         title: 'MCV customer verified & audit package archived',
-        user: 'The MCV onboarding application is approved end-to-end — combining PRC ID NFC, active liveness, Mobile 3FV, and NIA HK presence proof in under 45 seconds.',
-        system: 'The insurer archives the verified profile, 3FV/NIA audit logs & MPS PDF voucher in its own policy repository. Fill Easy immediately purges the transient payload from AWS HK memory (hard TTL ≤ 18 minutes).',
-        trace: 'STATUS: APPROVED · Voucher + 3FV + NIA Archived by Insurer\nGBA #202500031 Logged · 0B PII Retained on GovVerify',
+        user: 'The MCV onboarding application is approved immediately — combining PRC ID NFC, active liveness, and Mobile 3FV in under 35 seconds.',
+        system: 'The insurer archives the verified profile, 3FV log & MPS PDF voucher in its own policy repository. Fill Easy immediately purges the transient payload from AWS HK memory (hard TTL ≤ 18 minutes).',
+        trace: 'STATUS: APPROVED · Voucher + 3FV Archived by Insurer\nGBA #202500031 Logged · 0B PII Retained on GovVerify',
         tags: ['PIPL Art. 38 Compliant', 'HKIA MCV Ready', 'Zero PII Retained'],
         screen: {
           type: 'success',
           title: 'MCV Identity Verified',
-          sub: 'PRC ID NFC, Active Liveness, Mobile 3FV & NIA Entry-Exit Record all verified.',
-          card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · MPS + 3FV + NIA` },
-          audit: 'MPS eID: AUTHENTIC · 3FV: MATCH · NIA: HK ENTRY VALID\nGBA #202500031: COMPLIANT · Cache: PURGED'
+          sub: 'PRC ID NFC, Active Liveness & China Mobile 3FV all verified.',
+          card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · MPS + 3FV` },
+          audit: 'MPS eID: AUTHENTIC · 3FV: MATCH (CHINA MOBILE)\nGBA #202500031: COMPLIANT · Cache: PURGED'
+        }
+      }
+    ]
+  },
+
+  /* ------------------------------------------------------------------ */
+  /* 3. CHINA ENTRY-EXIT RECORD (EER) — OFFICIAL NIA WECHAT PDF FLOW    */
+  /* ------------------------------------------------------------------ */
+  {
+    id: 'cn-eer-flow',
+    accent: 'eer',
+    icon: 'file-check',
+    label: 'China Entry-Exit (EER)',
+    blurb: 'WeChat NIA 12367 → Relay Email → Decrypt PDF (5 steps)',
+    steps: [
+      {
+        phase: 'EER 1 / 5 · Issue Relay Email & 6-Digit PIN',
+        title: 'Generate one-time relay email & 6-digit PIN',
+        user: 'To prove lawful Hong Kong entry for MCV policy underwriting without paper landing slips, the app gives the applicant a one-time relay email and a 6-digit PDF decryption PIN with one-tap copy.',
+        system: 'Insurer backend creates an EER session via GovVerify. A session-bound relay mailbox and 6-digit PIN are provisioned so the official NIA email routes straight into GovVerify’s EER Decrypt service.',
+        trace: 'POST /eer/session\n→ 200 OK { "relayEmail": "eer@verify.demo.hk", "pin": "847291", "ttl": "18m" }',
+        tags: ['Official NIA EER', 'One-Time Relay Email', 'HKIA MCV Proof'],
+        screen: { type: 'eer-guide' }
+      },
+      {
+        phase: 'EER 2 / 5 · WeChat NIA Mini-Program (12367)',
+        title: 'Send password-protected NIA PDF from WeChat 12367',
+        user: 'The applicant opens WeChat Mini-Program "移民局12367" (National Immigration Administration), views their official entry-exit list, pastes the relay email and 6-digit PIN into "出入境记录下载", and taps "发送至邮箱".',
+        system: 'The National Immigration Administration emails the cryptographically sealed, password-protected official PDF directly from NIA’s authoritative mail server to the session relay mailbox — eliminating screenshot forgery.',
+        trace: 'WeChat 移民局12367 → NIA Authoritative Mail Server\n→ Encrypted Official PDF sent to eer@verify.demo.hk',
+        tags: ['WeChat 移民局12367', 'Tamper-Proof Official PDF', 'Zero Screenshot Forgery'],
+        screen: { type: 'eer-wechat' }
+      },
+      {
+        phase: 'EER 3 / 5 · EER Decrypt & Seal Verification',
+        title: 'GovVerify EER Docker decrypts PDF & parses JSON',
+        user: 'Within seconds of tapping Send in WeChat, the app detects the incoming official NIA email and validates the document automatically.',
+        system: 'GovVerify’s EER Decrypt API / Docker container unlocks the PDF with the 6-digit PIN, verifies the official NIA electronic seal and SHA-256 hash, and extracts every border crossing into structured jsonData.ees[].',
+        trace: 'POST /eer/decrypt { "pin": "847291" }\n→ 200 OK { "hash": "edf2fa95…139bb89", "eesCount": 2, "pdfUrl": "signed_nia.pdf" }',
+        tags: ['EER Decrypt API / Docker', 'SHA-256 Hash Check', 'Structured JSON'],
+        screen: {
+          type: 'process',
+          tone: 'pri',
+          icon: 'file-check',
+          title: 'Decrypting Official NIA PDF…',
+          sub: 'Verifying NIA electronic seal & parsing border crossings',
+          chips: [
+            'Official NIA email received at relay mailbox',
+            'PDF unlocked with 6-digit PIN & SHA-256 verified',
+            'Parsed jsonData.ees[] + official PDF ready'
+          ]
+        }
+      },
+      {
+        phase: 'EER 4 / 5 · Parsed Crossings & Official PDF',
+        title: 'Review verified HK entry record & official NIA PDF',
+        user: 'The app displays the applicant’s parsed crossing rows (出境 · 西九龙口岸 · 2026-12-28) alongside the verified official NIA PDF certificate ready for underwriting attachment.',
+        system: 'GovVerify returns structured JSON (name, id, date_of_birth, date_of_issue, hash, ees[]) plus the verified official PDF directly to the insurer backend.',
+        trace: 'jsonData.ees[0] → { "type": "出境", "date": "2026-12-28", "port": "西九龙口岸", "doc": "往来港澳通行证" }',
+        tags: ['Parsed Border Table', 'Official NIA PDF', 'Zero Manual Keying'],
+        screen: { type: 'nia-eer' }
+      },
+      {
+        phase: 'EER 5 / 5 · MCV Presence Proof Archived',
+        title: 'Entry-Exit proof verified & transient cache purged',
+        user: 'HKIA MCV physical presence is confirmed digitally with zero paper landing slips or manual back-office checks.',
+        system: 'Insurer archives the verified JSON + official NIA PDF in its policy underwriting file; GovVerify purges the transient email & PDF immediately upon pickup (0B PII retained).',
+        trace: 'STATUS: APPROVED · NIA EER Hash Verified · Transient Cache Purged (0B)',
+        tags: ['HKIA MCV Compliant', 'Immutable Audit Trail', 'Zero PII Retained'],
+        screen: {
+          type: 'success',
+          title: 'Entry-Exit Record Verified',
+          sub: 'Official NIA electronic PDF decrypted, parsed & attached as HKIA MCV proof.',
+          card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · West Kowloon` },
+          audit: 'NIA Official PDF: VERIFIED · SHA-256: edf2fa95…bb89\nHK Presence: CONFIRMED · Cache: PURGED (0B)'
         }
       }
     ]
@@ -679,8 +745,8 @@ const JOURNEYS_WEB = [
     id: 'web-mcv-nfc',
     accent: 'nfc',
     icon: 'nfc',
-    label: 'MCV · China NFC + 3FV + NIA',
-    blurb: 'Web QR → NFC + 3FV + NIA Entry-Exit (6 steps)',
+    label: 'MCV · China NFC + 3FV',
+    blurb: 'Web QR → NFC + Active Liveness + 3FV (6 steps)',
     steps: [
       {
         phase: 'Web 1 / 5 · Start MCV Web Flow',
@@ -771,6 +837,81 @@ const JOURNEYS_WEB = [
           card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · MPS + 3FV + NIA` }
         },
         phone: { type: 'idle', hint: 'Done · Verified', ok: true }
+      }
+    ]
+  },
+  {
+    id: 'web-cn-eer',
+    accent: 'eer',
+    icon: 'file-check',
+    label: 'China Entry-Exit (EER)',
+    blurb: 'Web Relay Email → WeChat NIA 12367 → Decrypt (5 steps)',
+    steps: [
+      {
+        phase: 'Web EER 1 / 5 · Display Relay Email & PIN',
+        title: 'Show one-time relay email & 6-digit PIN on Web Portal',
+        user: 'On desktop or agent iPad, the portal displays a session-bound relay email and 6-digit PIN for the customer to enter inside WeChat NIA Mini-Program (移民局12367).',
+        system: 'Client server initiates /eer/session on GovVerify (or self-hosted EER Docker container) and starts polling for the incoming official NIA email.',
+        trace: 'POST /eer/session → { "relayEmail": "eer@verify.demo.hk", "pin": "847291" }',
+        tags: ['Official NIA EER', 'Agent iPad / Desktop', 'One-Time Relay'],
+        screen: { type: 'web-eer-guide', state: 'waiting' },
+        phone: { type: 'eer-guide' }
+      },
+      {
+        phase: 'Web EER 2 / 5 · Send PDF from WeChat 12367',
+        title: 'Customer emails official NIA PDF from WeChat',
+        user: 'On their phone, the applicant opens WeChat Mini-Program "移民局12367", enters the relay email and 6-digit PIN under "出入境记录下载", and taps "发送至邮箱".',
+        system: 'NIA sends the official digitally sealed, password-protected PDF directly to the relay mailbox — completely bypassing editable customer screenshots.',
+        trace: 'WeChat 移民局12367 → NIA Mail Server → eer@verify.demo.hk',
+        tags: ['WeChat 移民局12367', 'Authoritative Source', 'Zero Forgery'],
+        screen: { type: 'web-eer-guide', state: 'waiting' },
+        phone: { type: 'eer-wechat' }
+      },
+      {
+        phase: 'Web EER 3 / 5 · EER Decrypt API / Docker',
+        title: 'Unlock NIA PDF with PIN & extract structured JSON',
+        user: 'The desktop portal automatically detects arrival of the official NIA email and runs signature & hash verification in seconds.',
+        system: 'Client server invokes GovVerify EER Decrypt API / Docker container with the encrypted PDF + 6-digit PIN, receiving parsed jsonData.ees[] + verified PDF URL.',
+        trace: 'POST /eer/decrypt → 200 OK · SHA-256: edf2fa95…bb89 · 2 Crossings Parsed',
+        tags: ['EER Decrypt Docker/API', 'SHA-256 Verified', 'Auto-Sync'],
+        screen: { type: 'web-eer-guide', state: 'received' },
+        phone: {
+          type: 'process',
+          tone: 'pri',
+          icon: 'file-check',
+          title: 'Official NIA PDF Received',
+          sub: 'Decrypting with 6-digit PIN & parsing crossings',
+          chips: [
+            'Official NIA email authenticated',
+            'PDF decrypted & SHA-256 hash verified',
+            'Syncing parsed crossings to desktop portal'
+          ]
+        }
+      },
+      {
+        phase: 'Web EER 4 / 5 · Review Parsed EER Record',
+        title: 'Verified crossing history & official PDF synced to portal',
+        user: 'The portal displays the parsed Hong Kong border crossings (出境 · 西九龙口岸 · 2026-12-28) with the official NIA PDF attached for underwriting review.',
+        system: 'Eliminates manual paper landing-slip verification and guarantees HKIA MCV physical presence compliance.',
+        trace: 'jsonData.ees[0] → { "type": "出境", "date": "2026-12-28", "port": "西九龙口岸" }',
+        tags: ['Parsed Border Table', 'Official NIA PDF', 'HKIA MCV Ready'],
+        screen: { type: 'web-eer-result' },
+        phone: { type: 'nia-eer' }
+      },
+      {
+        phase: 'Web EER 5 / 5 · Archived & Purged',
+        title: 'Entry-Exit proof archived & transient relay purged',
+        user: 'The MCV application advances immediately with cryptographically verifiable NIA border-crossing evidence.',
+        system: 'Zero persistent PII stored on Fill Easy; official PDF & JSON retained solely inside the insurer’s underwriting repository.',
+        trace: 'STATUS: APPROVED · NIA EER Verified · Transient Relay Purged (0B)',
+        tags: ['HKIA MCV Compliant', 'Zero PII Retained', 'Audit Ready'],
+        screen: {
+          type: 'web-success',
+          title: 'Entry-Exit Record Verified',
+          sub: 'Official NIA electronic PDF decrypted via GovVerify EER & attached to policy file.',
+          card: { av: '李', name: `${SAMPLE.mcv.nameZh} · ${SAMPLE.mcv.nameEn}`, line: `Policy ${SAMPLE.mcv.policy} · West Kowloon` }
+        },
+        phone: { type: 'idle', hint: 'NIA EER Verified', ok: true }
       }
     ]
   },

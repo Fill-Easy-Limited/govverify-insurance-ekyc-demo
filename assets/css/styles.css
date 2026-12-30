@@ -88,14 +88,15 @@ button{font-family:inherit}
 .platform__btn:hover{color:var(--t1)}
 .platform__btn.active{background:linear-gradient(135deg,#231815,#372a26);color:#fff;box-shadow:var(--shadow-sm)}
 
-/* journey tabs */
-.demo__tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.58rem;max-width:980px;margin:0 auto 1.45rem}
-.jtab{display:flex;align-items:center;gap:.6rem;padding:.58rem .85rem;border-radius:14px;background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:.22s var(--ease);text-align:left;box-shadow:var(--shadow-xs)}
+/* journey tabs — balanced 4 + 3 centered flex grid for 7 tracks */
+.demo__tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem;max-width:1060px;margin:0 auto 1.45rem}
+.jtab{flex:0 1 calc(25% - .55rem);min-width:228px;display:flex;align-items:center;gap:.58rem;padding:.56rem .82rem;border-radius:14px;background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:.22s var(--ease);text-align:left;box-shadow:var(--shadow-xs)}
 .jtab:hover{border-color:var(--pri-100);transform:translateY(-2px)}
 .jtab.active{background:linear-gradient(135deg,var(--pri-l),var(--pri));border-color:transparent;color:#fff;box-shadow:var(--shadow-pri)}
 .jtab__ic{width:34px;height:34px;border-radius:10px;background:var(--pri-50);color:var(--pri);display:grid;place-items:center;font-size:1.05rem;flex:none;transition:.22s}
 .jtab[data-accent="iam"] .jtab__ic{background:var(--iam-50);color:var(--iam)}
 .jtab[data-accent="sim"] .jtab__ic{background:#E8F5FE;color:#026AA2}
+.jtab[data-accent="eer"] .jtab__ic{background:#E6F7EF;color:#077D45}
 .jtab[data-accent="arch"] .jtab__ic{background:var(--gold-50);color:var(--gold-d)}
 .jtab.active .jtab__ic{background:rgba(255,255,255,.22);color:#fff}
 .jtab__tx{display:flex;flex-direction:column;line-height:1.22}
@@ -525,13 +526,44 @@ button{font-family:inherit}
 .otp-boxes{display:flex;gap:.45rem;justify-content:center;margin:.65rem 0 .8rem}
 .otp-boxes i{width:34px;height:40px;border-radius:9px;border:1.5px solid var(--pri);background:var(--pri-50);font-style:normal;font-family:var(--mono);font-size:1.05rem;font-weight:800;color:var(--pri-d);display:grid;place-items:center}
 
+/* ---------- Real EER (NIA WeChat Mini-Program 12367) Screens ---------- */
+.eer-copy{width:100%;display:flex;flex-direction:column;gap:.48rem;margin:.55rem 0 .75rem;text-align:left}
+.eer-copy__row{background:#fff;border:1.2px solid var(--line);border-radius:10px;padding:.5rem .7rem;display:flex;align-items:center;justify-content:space-between;gap:.4rem}
+.eer-copy__row small{display:block;font-size:.58rem;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.03em}
+.eer-copy__row b{font-family:var(--mono);font-size:.69rem;color:var(--ink);word-break:break-all}
+.eer-copy__btn{font-size:.58rem;font-weight:800;color:var(--pri);background:var(--pri-50);border:1px solid var(--pri-100);padding:.26em .6em;border-radius:6px;white-space:nowrap}
+
+.wx-scr{flex:1;display:flex;flex-direction:column;background:#eceff4;position:relative;overflow:hidden}
+.wx-nav{display:flex;align-items:center;justify-content:space-between;padding:.45rem .8rem;background:#fff;border-bottom:1px solid #e6e8ef;font-size:.76rem;font-weight:700;color:#111}
+.wx-caps{display:inline-flex;align-items:center;gap:.38rem;border:1px solid #d5d9e2;border-radius:99px;padding:.18rem .5rem;font-size:.64rem;color:#222}
+.wx-hdr{background:linear-gradient(135deg,#1d4e89,#2667b0);color:#fff;padding:.58rem .8rem;font-size:.64rem;line-height:1.45}
+.wx-hdr b{font-size:.76rem;display:block;margin-bottom:.1rem}
+.wx-list{padding:.55rem .7rem;display:flex;flex-direction:column;gap:.42rem}
+.wx-rec{background:#fff;border-radius:8px;padding:.48rem .65rem;display:flex;align-items:center;gap:.55rem;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.wx-rec__tag{width:30px;height:30px;border-radius:7px;background:#eef5ff;color:#1d4ed8;font-size:.62rem;font-weight:800;display:grid;place-items:center;flex:none}
+.wx-rec__tag.in{background:#e8f7ee;color:#0a9d58}
+.wx-rec b{display:block;font-size:.68rem;color:#111}
+.wx-rec span{display:block;font-size:.58rem;color:#666}
+.wx-dim{position:absolute;inset:0;background:rgba(15,20,32,.48);display:flex;flex-direction:column;justify-content:flex-end}
+.wx-sheet{background:#fff;border-radius:16px 16px 0 0;padding:.85rem .9rem 1rem;box-shadow:0 -8px 24px rgba(0,0,0,.22)}
+.wx-sheet__t{font-size:.78rem;font-weight:800;color:#111;text-align:center;margin-bottom:.6rem}
+.wx-inp{display:flex;align-items:center;gap:.5rem;padding:.42rem .55rem;border:1.3px solid #07c160;background:#f4fdf8;border-radius:8px;margin-bottom:.42rem;font-size:.66rem}
+.wx-inp span{color:#4b5563;font-weight:700;width:48px;flex:none}
+.wx-inp b{font-family:var(--mono);color:#111;font-size:.64rem}
+.wx-btn{margin-top:.55rem;width:100%;padding:.62rem;border-radius:8px;background:#07c160;color:#fff;font-size:.78rem;font-weight:700;text-align:center;position:relative;box-shadow:0 6px 14px -6px rgba(7,193,96,.65)}
+
+.nia-pdf-card{width:100%;background:#fff;border:1.2px solid #cbd5e1;border-radius:10px;padding:.58rem .7rem;display:flex;align-items:center;gap:.58rem;margin:.35rem 0 .55rem;text-align:left;box-shadow:var(--shadow-xs)}
+.nia-pdf-seal{width:34px;height:34px;border-radius:50%;border:2px solid #dc2626;color:#dc2626;font-size:.5rem;font-weight:900;display:grid;place-items:center;text-align:center;line-height:1.05;flex:none;background:#fef2f2}
+.nia-pdf-card b{display:block;font-size:.72rem;color:var(--ink)}
+.nia-pdf-card span{display:block;font-size:.58rem;color:var(--t3);font-family:var(--mono)}
+
 /* ============================ Responsive ============================ */
 @media (max-width:1120px){
   .demo--web .demo__stage{grid-template-columns:1fr;justify-items:center}
   .demo--web .panel{width:100%;max-width:720px;min-height:auto}
 }
 @media (max-width:900px){
-  .demo__tabs{grid-template-columns:repeat(2,minmax(0,1fr));max-width:660px}
+  .jtab{flex:0 1 calc(50% - .55rem);min-width:210px}
   .demo__stage{grid-template-columns:1fr;gap:1.4rem;justify-items:center}
   .panel{min-height:auto;width:100%;max-width:480px}
   .panel__title{min-height:auto}

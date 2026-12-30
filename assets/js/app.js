@@ -193,18 +193,59 @@
       case 'nia-eer':
         return `<div class="scr">
           ${sb()}${appbar('NIA Entry-Exit')}
-          <div class="sim-sheet" style="padding-top:.85rem">
-            <span class="sim-badge" style="color:var(--pri-d);background:var(--pri-50);border-color:var(--pri-100)">${svg('file-check')} National Immigration Admin (NIA)</span>
-            <h4 style="font-size:1rem;font-weight:800;color:var(--ink)">HK Border Entry Verified</h4>
-            <div class="nia-stamp">
-              <div class="nia-stamp__hdr"><span>NIA 出入境記錄核驗</span><span style="color:var(--green-d)">● VALID IN HK</span></div>
-              <div class="nia-stamp__row"><span>Holder</span><b>${SAMPLE.mcv.nameZh} (${SAMPLE.mcv.nameEn})</b></div>
-              <div class="nia-stamp__row"><span>Travel Document</span><b>EEP · C88••••92</b></div>
-              <div class="nia-stamp__row"><span>Latest HK Entry</span><b>2026-12-28 10:14</b></div>
-              <div class="nia-stamp__row"><span>Control Point</span><b>HK West Kowloon</b></div>
-              <div class="nia-stamp__row"><span>HKIA MCV Rule</span><b style="color:var(--green-d)">Presence Confirmed ✓</b></div>
+          <div class="sim-sheet" style="padding-top:.8rem">
+            <span class="sim-badge" style="color:var(--green-d);background:var(--green-50);border-color:rgba(10,157,88,.28)">${svg('file-check')} Official NIA PDF Decrypted &amp; Verified</span>
+            <h4 style="font-size:.98rem;font-weight:800;color:var(--ink)">HK Border Presence Confirmed</h4>
+            <div class="nia-pdf-card">
+              <div class="nia-pdf-seal">NIA<br>电子章</div>
+              <div><b>国家移民管理局 · 出入境记录.pdf</b><span>SHA-256: edf2fa95…139bb89 · VALID</span></div>
             </div>
-            <div class="pill-btn tap">Attach Proof &amp; Review Form${finger(true)}</div>
+            <div class="nia-stamp" style="margin-top:.2rem">
+              <div class="nia-stamp__hdr"><span>Parsed jsonData.ees[]</span><span style="color:var(--green-d)">● IN HK</span></div>
+              <div class="nia-stamp__row"><span>#1 出境 · West Kowloon</span><b>2026-12-28</b></div>
+              <div class="nia-stamp__row"><span>#2 入境 · HZMB Port</span><b>2026-12-15</b></div>
+              <div class="nia-stamp__row"><span>Travel Document</span><b>EEP · C88••••92</b></div>
+              <div class="nia-stamp__row"><span>HKIA MCV Proof</span><b style="color:var(--green-d)">Verified ✓</b></div>
+            </div>
+            <div class="pill-btn pill-btn--green tap">Attach Official PDF &amp; Continue${finger(true)}</div>
+          </div>
+        </div>`;
+
+      case 'eer-guide':
+        return `<div class="scr">
+          ${sb()}${appbar('Entry-Exit (EER)')}
+          <div class="sim-sheet" style="padding-top:.85rem">
+            <span class="sim-badge" style="color:var(--green-d);background:var(--green-50);border-color:rgba(10,157,88,.28)">${svg('file-check')} Official NIA EER Flow</span>
+            <h4 style="font-size:.98rem;font-weight:800;color:var(--ink)">Send NIA Record via WeChat</h4>
+            <p style="font-size:.68rem;color:var(--t2);margin-top:.25rem">Open WeChat <b>移民局12367</b>, request your Entry-Exit Record PDF, and send it to this one-time relay email using the 6-digit PIN:</p>
+            <div class="eer-copy">
+              <div class="eer-copy__row"><div><small>1. One-Time Relay Email</small><b>eer@verify.demo.hk</b></div><span class="eer-copy__btn">Copy</span></div>
+              <div class="eer-copy__row"><div><small>2. 6-Digit PDF Decryption PIN</small><b>847291</b></div><span class="eer-copy__btn">Copy</span></div>
+            </div>
+            <div class="pill-btn pill-btn--green tap">Open WeChat 移民局12367${finger(true)}</div>
+            <div class="sim-alt">GovVerify automatically decrypts &amp; parses the official PDF</div>
+          </div>
+        </div>`;
+
+      case 'eer-wechat':
+        return `<div class="scr">
+          ${sb()}
+          <div class="wx-scr">
+            <div class="wx-nav"><span>‹ 出入境记录</span><span class="wx-caps">··· | ◎</span></div>
+            <div class="wx-hdr"><b>国家移民管理局 · 移民局12367</b>姓名：李明 · 证件号：110101••••1234 · 共 2 条</div>
+            <div class="wx-list">
+              <div class="wx-rec"><div class="wx-rec__tag">出境</div><div><b>2026-12-28 · 西九龙口岸</b><span>往来港澳通行证 · C88••••92</span></div></div>
+              <div class="wx-rec"><div class="wx-rec__tag in">入境</div><div><b>2026-12-15 · 港珠澳大桥口岸</b><span>往来港澳通行证 · C88••••92</span></div></div>
+            </div>
+            <div class="wx-dim">
+              <div class="wx-sheet">
+                <div class="wx-sheet__t">出入境记录下载 (发送到邮箱)</div>
+                <div class="wx-inp"><span>邮箱地址</span><b>eer@verify.demo.hk</b></div>
+                <div class="wx-inp"><span>密码录入</span><b>847291</b></div>
+                <div style="font-size:.58rem;color:#64748b;text-align:center">Official NIA signed PDF emailed directly to GovVerify relay</div>
+                <div class="wx-btn tap">发送至邮箱 (Send to Email)${finger(true)}</div>
+              </div>
+            </div>
           </div>
         </div>`;
 
@@ -592,6 +633,42 @@
                 <div class="web-field"><label>HKIA MCV Presence</label><b>Valid Stay in Hong Kong ${svg('check')}</b></div>
               </div>
               <div class="pill-btn" style="max-width:290px;margin:0 auto">Proceed to Auto-Filled Proposal</div>
+            </div>
+          </div>
+        </div>`;
+
+      case 'web-eer-guide':
+        return `<div class="web">${wnav()}
+          <div class="web-body">
+            <div class="web-card" style="max-width:520px;margin:auto;width:100%">
+              <span class="sim-badge" style="color:var(--green-d);background:var(--green-50);border-color:rgba(10,157,88,.28);margin-bottom:.4rem">${svg('file-check')} Official China Entry-Exit Record (EER)</span>
+              <h4>Send Official NIA PDF via WeChat (移民局12367)</h4>
+              <p style="font-size:.73rem;color:var(--t2);margin-bottom:.65rem">Ask the applicant to open WeChat Mini-Program <b>移民局12367</b> on their phone and email their password-protected NIA PDF to this session’s relay address:</p>
+              <div class="web-fields">
+                <div class="web-field"><label>One-Time Relay Email</label><b style="font-family:var(--mono);font-size:.7rem">eer@verify.demo.hk</b></div>
+                <div class="web-field"><label>6-Digit PDF PIN</label><b style="font-family:var(--mono);font-size:.82rem;color:var(--pri)">847291</b></div>
+              </div>
+              <div class="web-status ${sc.state === 'received' ? 'ok' : ''}">
+                ${sc.state === 'received'
+                  ? `${svg('check')} Official NIA Email Received — Decrypting PDF via GovVerify EER`
+                  : `<span class="wdot"></span> Waiting for official NIA email to arrive at relay mailbox…`}
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      case 'web-eer-result':
+        return `<div class="web">${wnav()}
+          <div class="web-body">
+            <div class="web-card" style="max-width:530px;margin:auto;width:100%">
+              <div class="cs__banner">${svg('file-check')} <span>NIA Entry-Exit PDF Decrypted &amp; Verified (SHA-256 Valid)</span></div>
+              <div class="web-fields">
+                <div class="web-field"><label>Holder / Travel Doc</label><b>${SAMPLE.mcv.nameZh} · EEP C88••••92 ${svg('check')}</b></div>
+                <div class="web-field"><label>Latest Border Crossing</label><b>出境 · 西九龙口岸 (2026-12-28) ${svg('check')}</b></div>
+                <div class="web-field"><label>Prior Crossing</label><b>入境 · 港珠澳大桥 (2026-12-15) ${svg('check')}</b></div>
+                <div class="web-field"><label>Official NIA PDF</label><b>Signed PDF Attached (Hash Valid) ${svg('check')}</b></div>
+              </div>
+              <div class="pill-btn pill-btn--green" style="max-width:290px;margin:0 auto">Confirm HKIA MCV Presence Proof</div>
             </div>
           </div>
         </div>`;
