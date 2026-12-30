@@ -248,56 +248,65 @@ const JOURNEYS_MOBILE = [
     id: 'overseas-passport',
     accent: 'pass',
     icon: 'passport',
-    label: 'Overseas · Passport OCR',
+    label: 'Overseas · ePassport NFC',
     optBadge: 'Optional',
-    blurb: '220+ Countries MRZ + iBeta L1 Liveness (5 steps)',
+    blurb: '220+ Countries MRZ + NFC Chip + iBeta L1 (6 steps)',
     steps: [
       {
         phase: 'Step 1 · Overseas Entry',
-        title: 'Select Overseas Passport verification',
-        user: 'An international visitor or overseas client selects "Overseas Passport (海外護照驗證)" inside the onboarding flow — also available as a non-NFC web fallback.',
-        system: 'The insurer invokes Fill Easy GovVerify’s Global Passport module via either a zero-code Hosted Link or Direct REST API on the same dedicated AWS HK tenant.',
-        trace: 'POST /idv/passport/session\n→ { "sessionId": "gv_int_31048", "coverage": "220+ countries", "mode": "DIRECT_API" }',
-        tags: ['Optional Module', '220+ Countries', 'Hosted Link or API'],
+        title: 'Select Overseas ePassport verification',
+        user: 'An international visitor or overseas client selects "Overseas ePassport (海外電子護照驗證)" inside the onboarding flow.',
+        system: 'The insurer invokes Fill Easy GovVerify’s Global ePassport module (MRZ + ICAO 9303 NFC chip + passive liveness) on the same dedicated AWS HK tenant.',
+        trace: 'POST /idv/passport/session\n→ { "sessionId": "gv_int_31048", "coverage": "220+ countries", "nfcChip": true }',
+        tags: ['Optional Module', '220+ Countries', 'ICAO 9303 ePassport'],
         screen: { type: 'select', active: 'pass' }
       },
       {
-        phase: 'Step 2 · Passport & ICAO MRZ Scan',
-        title: 'Capture passport biodata page & MRZ',
-        user: 'The camera guides the customer to align the passport biodata page. Optical capture extracts all fields and verifies ICAO 9303 MRZ check digits automatically.',
-        system: 'Document authenticity checks inspect security features, font consistency, expiry validity, and cross-validate the visual zone against the Machine Readable Zone (MRZ).',
-        trace: 'ICAO 9303 MRZ Checksum: PASS · Forgery & Screen-Replay Check: PASS\nExtracted: GBR / SMITH<<ALEXANDER / P01234567',
-        tags: ['ICAO 9303 MRZ', 'Tamper Detection', 'Fast Capture'],
+        phase: 'Step 2 · Biodata & MRZ Key Capture',
+        title: 'Scan passport biodata page & MRZ',
+        user: 'The camera guides the customer to align the passport biodata page. Optical capture extracts the MRZ check digits to unlock encrypted NFC chip access (BAC / PACE).',
+        system: 'Validates ICAO 9303 MRZ checksums, expiry validity, and visual security features, then derives the BAC/PACE session key required to read the embedded RFID chip.',
+        trace: 'ICAO 9303 MRZ Checksum: PASS · BAC/PACE Access Key Derived\nExtracted: GBR / SMITH<<ALEXANDER / P01234567',
+        tags: ['ICAO 9303 MRZ', 'BAC / PACE Key', 'Fast Capture'],
         screen: { type: 'passport-scan' }
       },
       {
-        phase: 'Step 3 · iBeta L1 Passive Liveness',
-        title: 'Single passive selfie + 1:1 face match',
-        user: 'The customer takes a single natural selfie with zero head-turn gestures. Passive liveness confirms a real live person is present and matches against the passport photo.',
-        system: 'ISO/IEC 30107-3 iBeta Level 1 PAD certified passive liveness (0% IAPAR) evaluates depth, texture, and spoofing cues alongside 1:1 biometric comparison (96.9% similarity).',
-        trace: 'POST /idv/passport/verify\n→ { "pad": "iBeta_L1_PASS", "iapar": "0%", "faceSimilarity": 0.969 }',
-        tags: ['iBeta Level 1 PAD', 'ISO/IEC 30107-3', '96.9% Face Match'],
+        phase: 'Step 3 · ePassport NFC Chip Read',
+        title: 'Tap ePassport NFC chip (DG1, DG2 & SOD)',
+        user: 'The customer holds their ePassport flat against the back of their phone for ~2 seconds while the native NFC sheet reads the contactless biometric chip.',
+        system: 'Reads cryptographically signed DG1 (biographic data), DG2 (high-resolution official portrait), and SOD (Document Security Object), performing ICAO 9303 Passive Authentication against the issuing country’s CSCA certificate.',
+        trace: 'NFC ISO-14443A/B Read: PASS · DG1 + DG2 Extracted\nSOD Passive Authentication (GBR CSCA): VALID · Anti-Cloning Verified',
+        tags: ['ePassport NFC Chip', 'DG1 + DG2 + SOD', 'Passive Auth'],
+        screen: { type: 'passport-nfc' }
+      },
+      {
+        phase: 'Step 4 · iBeta L1 Passive Liveness',
+        title: 'Single passive selfie vs. DG2 chip portrait',
+        user: 'The customer takes a single natural selfie with zero head-turn gestures. Passive liveness confirms a real live person and matches against the high-res DG2 chip portrait.',
+        system: 'ISO/IEC 30107-3 iBeta Level 1 PAD certified passive liveness (0% IAPAR) evaluates anti-spoofing cues alongside 1:1 biometric comparison against the cryptographically signed DG2 portrait (97.6% similarity).',
+        trace: 'POST /idv/passport/verify\n→ { "chipAuth": "SOD_VALID", "pad": "iBeta_L1_PASS", "dg2FaceMatch": 0.976 }',
+        tags: ['iBeta Level 1 PAD', '1:1 DG2 Portrait', '97.6% Face Match'],
         screen: {
           type: 'face',
-          title: 'Passive Liveness & Face Match',
-          sub: 'Single selfie — ISO/IEC 30107-3 iBeta Level 1 PAD',
+          title: 'Passive Liveness & DG2 Match',
+          sub: 'Matched against signed ePassport DG2 chip portrait',
           m1k: 'Passive PAD',
           m1v: 'iBeta L1 PASS',
-          m2k: 'Passport Match',
-          m2v: '96.9% Match'
+          m2k: 'DG2 Chip Match',
+          m2v: '97.6% Match'
         }
       },
       {
-        phase: 'Step 4 · Review Extracted Data',
-        title: 'Auto-filled passport profile ready to confirm',
-        user: 'Extracted passport details populate the policy form cleanly for one-tap customer confirmation.',
-        system: 'GovVerify returns a structured JSON decision (status: "Approved") with confidence scores, MRZ fields, and expiry validation directly to the insurer’s backend.',
-        trace: 'RETURN JSON → { "status": "Approved", "country": "GBR", "expiry": "2032-11-30" }',
-        tags: ['Structured JSON', 'Auto-Fill Ready', 'One-Tap Confirm'],
+        phase: 'Step 5 · Review Verified Chip Data',
+        title: 'Auto-filled ePassport profile ready to confirm',
+        user: 'Chip-verified passport details populate the policy form cleanly for one-tap customer confirmation.',
+        system: 'GovVerify returns a structured JSON decision (status: "Approved") with DG1 fields, SOD Passive Authentication status, and liveness/face match scores directly to the insurer’s backend.',
+        trace: 'RETURN JSON → { "status": "Approved", "country": "GBR", "nfcSodValid": true, "expiry": "2032-11-30" }',
+        tags: ['Chip-Verified JSON', 'Auto-Fill Ready', 'One-Tap Confirm'],
         screen: {
           type: 'autofill',
           tone: 'gold',
-          banner: 'Passport & Liveness Approved (GBR)',
+          banner: 'ePassport NFC Chip & Liveness Approved (GBR)',
           cta: 'Confirm & Complete Onboarding',
           fields: [
             { k: 'Full Name', v: SAMPLE.overseas.name },
@@ -309,18 +318,18 @@ const JOURNEYS_MOBILE = [
         }
       },
       {
-        phase: 'Step 5 · Approved & Images Purged',
+        phase: 'Step 6 · Approved & Images Purged',
         title: 'Overseas eKYC complete with zero retention',
         user: 'The overseas customer moves straight to policy confirmation without waiting for manual back-office passport checks.',
-        system: 'Raw passport and selfie images are discarded immediately after the insurer collects the verified payload, maintaining strict PDPO data minimisation across all three customer segments.',
-        trace: 'STATUS: APPROVED · Ref: INT-20261230-31048\nRaw Biometric & Document Images: PURGED IMMEDIATELY',
+        system: 'Raw passport, DG2 portrait, and selfie images are discarded immediately after the insurer collects the verified payload, maintaining strict PDPO data minimisation across all three customer segments.',
+        trace: 'STATUS: APPROVED · Ref: INT-20261230-31048\nICAO 9303 NFC SOD: VALID · Raw Images: PURGED IMMEDIATELY',
         tags: ['Global Coverage', 'Zero Image Retention', 'Unified GovVerify API'],
         screen: {
           type: 'success',
           title: 'Overseas Verification Complete',
-          sub: 'Passport MRZ and passive liveness approved via GovVerify.',
-          card: { av: 'AS', name: SAMPLE.overseas.name, line: `Policy ${SAMPLE.overseas.policy} · GBR Passport` },
-          audit: 'MRZ Checksum: VALID · iBeta L1 PAD: PASS (0% IAPAR)\nRaw Images & PII Cache: PURGED'
+          sub: 'ePassport MRZ, NFC chip (DG1/DG2/SOD), and passive liveness approved via GovVerify.',
+          card: { av: 'AS', name: SAMPLE.overseas.name, line: `Policy ${SAMPLE.overseas.policy} · GBR ePassport` },
+          audit: 'MRZ + NFC SOD: VALID · iBeta L1 PAD: PASS (0% IAPAR)\nRaw Images & PII Cache: PURGED'
         }
       }
     ]
@@ -606,41 +615,51 @@ const JOURNEYS_WEB = [
     id: 'web-overseas-passport',
     accent: 'pass',
     icon: 'passport',
-    label: 'Overseas · Passport OCR',
+    label: 'Overseas · ePassport NFC',
     optBadge: 'Optional',
-    blurb: 'Desktop QR → Phone Camera Scan & Liveness (4 steps)',
+    blurb: 'Desktop QR → Phone MRZ + NFC Chip + Liveness (5 steps)',
     steps: [
       {
-        phase: 'Web 1 / 4 · Overseas Web Start',
-        title: 'Select Overseas Passport on Web Portal',
-        user: 'An overseas applicant chooses "Overseas Passport (海外護照驗證)" on desktop and scans a QR code to use their smartphone’s high-res camera.',
-        system: 'GovVerify generates a short-lived Hosted Link QR bound to the desktop session (220+ countries & territories supported).',
-        trace: 'POST /idv/passport/session { "channel": "WEB_HOSTED_QR" } → 200 OK',
-        tags: ['Optional Module', 'Hosted Link QR', '220+ Countries'],
+        phase: 'Web 1 / 5 · Overseas Web Start',
+        title: 'Select Overseas ePassport on Web Portal',
+        user: 'An overseas applicant chooses "Overseas ePassport (海外電子護照驗證)" on desktop and scans a QR code to hand off to their smartphone for camera MRZ + NFC chip reading.',
+        system: 'GovVerify generates a short-lived QR bridge bound to the desktop session (220+ countries & territories supported).',
+        trace: 'POST /idv/passport/session { "channel": "WEB_QR_HANDOFF", "nfcChip": true } → 200 OK',
+        tags: ['Optional Module', 'QR Hand-Off', '220+ Countries'],
         screen: { type: 'web-start', active: 'pass' },
-        phone: { type: 'idle', hint: 'Scan QR to capture passport' }
+        phone: { type: 'idle', hint: 'Scan QR for ePassport MRZ + NFC' }
       },
       {
-        phase: 'Web 2 / 4 · Mobile Passport & Liveness',
-        title: 'Scan passport MRZ & single passive selfie',
-        user: 'On their phone, the applicant captures the passport biodata page and takes one passive selfie — no app download required.',
-        system: 'ICAO 9303 MRZ checksum, authenticity checks, and ISO/IEC 30107-3 iBeta Level 1 PAD passive liveness (0% IAPAR) complete in ~3 seconds.',
-        trace: 'POST /idv/passport/verify → { "mrz": "VALID", "pad": "iBeta_L1_PASS", "match": 0.969 }',
-        tags: ['Zero App Download', 'iBeta L1 PAD', '96.9% Match'],
-        screen: { type: 'web-qr', mode: 'pass', state: 'confirmed' },
+        phase: 'Web 2 / 5 · Mobile MRZ Key Scan',
+        title: 'Scan passport biodata page & MRZ on phone',
+        user: 'On their phone, the applicant scans the passport biodata page to verify ICAO 9303 check digits and derive the BAC/PACE chip key.',
+        system: 'Optical MRZ checksum passes and unlocks encrypted contactless access to the ePassport RFID chip.',
+        trace: 'ICAO 9303 MRZ: VALID · BAC/PACE Key Derived → Prompt NFC Tap',
+        tags: ['ICAO 9303 MRZ', 'BAC / PACE Key', 'Mobile Camera'],
+        screen: { type: 'web-qr', mode: 'pass', state: 'waiting' },
         phone: { type: 'passport-scan' }
       },
       {
-        phase: 'Web 3 / 4 · Desktop Auto-Fill',
-        title: 'Verified passport details synced to browser',
-        user: 'ALEXANDER SMITH’s verified passport fields appear cleanly on desktop for one-click confirmation.',
-        system: 'GovVerify pushes the structured approval JSON to the insurer’s web backend and discards raw document & selfie images immediately.',
-        trace: 'RETURN JSON → { "status": "Approved", "passportNo": "P01234567", "imagesPurged": true }',
-        tags: ['Structured JSON', 'Zero Image Retention', 'Instant Sync'],
+        phase: 'Web 3 / 5 · Mobile ePassport NFC + Liveness',
+        title: 'Tap ePassport NFC chip & passive selfie on phone',
+        user: 'The applicant taps their ePassport against the phone back to read signed DG1/DG2/SOD chip data, followed by one passive selfie matched against the DG2 portrait.',
+        system: 'ICAO 9303 Passive Authentication verifies the issuing country CSCA signature and ISO/IEC 30107-3 iBeta Level 1 PAD confirms a live match (97.6%) while syncing live to the desktop browser.',
+        trace: 'POST /idv/passport/verify → { "nfcSod": "VALID", "pad": "iBeta_L1_PASS", "dg2Match": 0.976 }',
+        tags: ['ePassport NFC Chip', 'SOD Passive Auth', 'iBeta L1 PAD'],
+        screen: { type: 'web-qr', mode: 'pass', state: 'confirmed' },
+        phone: { type: 'passport-nfc' }
+      },
+      {
+        phase: 'Web 4 / 5 · Desktop Auto-Fill',
+        title: 'Chip-verified passport details synced to browser',
+        user: 'ALEXANDER SMITH’s chip-verified passport fields appear cleanly on desktop for one-click confirmation.',
+        system: 'GovVerify pushes the structured approval JSON to the insurer’s web backend and discards raw document, DG2, and selfie images immediately.',
+        trace: 'RETURN JSON → { "status": "Approved", "passportNo": "P01234567", "nfcSodValid": true, "imagesPurged": true }',
+        tags: ['Chip-Verified JSON', 'Zero Image Retention', 'Instant Sync'],
         screen: {
           type: 'web-autofill',
           tone: 'gold',
-          banner: 'Passport MRZ & iBeta L1 Passive Liveness Approved',
+          banner: 'ePassport MRZ, NFC Chip (SOD) & iBeta L1 Approved',
           cta: 'Confirm & Complete Onboarding',
           fields: [
             { k: 'Full Name', v: SAMPLE.overseas.name },
@@ -652,17 +671,17 @@ const JOURNEYS_WEB = [
         phone: { type: 'idle', hint: 'Verified · Return to desktop', ok: true }
       },
       {
-        phase: 'Web 4 / 4 · Completed',
-        title: 'Overseas web onboarding complete',
-        user: 'The overseas customer proceeds straight to policy confirmation with zero manual back-office friction.',
+        phase: 'Web 5 / 5 · Completed',
+        title: 'Overseas ePassport onboarding complete',
+        user: 'The overseas customer proceeds straight to policy confirmation with cryptographically verified ePassport proof.',
         system: 'All three customer segments (HK, MCV, Overseas) share one unified GovVerify AWS HK architecture.',
-        trace: 'STATUS: APPROVED · Ref: INT-WEB-31048 · 0B PII Retained',
+        trace: 'STATUS: APPROVED · ICAO 9303 SOD Verified · 0B PII Retained',
         tags: ['Unified Platform', 'Global Coverage', 'PDPO Compliant'],
         screen: {
           type: 'web-success',
           title: 'Overseas Onboarding Approved',
-          sub: 'Passport MRZ and passive liveness verified on Web Portal.',
-          card: { av: 'AS', name: SAMPLE.overseas.name, line: `Policy ${SAMPLE.overseas.policy} · GBR Passport` }
+          sub: 'ePassport MRZ, NFC chip (DG1/DG2/SOD), and passive liveness verified on Web Portal.',
+          card: { av: 'AS', name: SAMPLE.overseas.name, line: `Policy ${SAMPLE.overseas.policy} · GBR ePassport` }
         },
         phone: { type: 'idle', hint: 'Completed', ok: true }
       }

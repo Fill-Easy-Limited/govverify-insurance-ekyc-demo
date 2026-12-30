@@ -102,7 +102,7 @@
 
             <div class="opt-card opt-card--pass ${isP ? 'focus tap' : ''}">
               <div class="opt-card__ic">${svg('passport')}</div>
-              <div><b>Overseas Visitor · Passport OCR</b><span>220+ Countries + Passive Liveness</span></div>
+              <div><b>Overseas Visitor · ePassport NFC</b><span>220+ Countries · MRZ + NFC Chip + Liveness</span></div>
               <span class="chev">${svg('chevron-right')}</span>${finger(isP)}
             </div>
 
@@ -177,6 +177,30 @@
             <div class="s-face__metrics">
               <div class="s-face__m"><small>${sc.m1k}</small><b>${sc.m1v}</b></div>
               <div class="s-face__m"><small>${sc.m2k}</small><b>${sc.m2v}</b></div>
+            </div>
+          </div>
+        </div>`;
+
+      case 'passport-nfc':
+        return `<div class="scr scr--nfc">
+          ${sb(true)}
+          <div class="nfc-sheet-wrap">
+            <div class="nfc-sheet-top">GovVerify ePassport NFC · ICAO 9303 (BAC / PACE)</div>
+            <div class="nfc-sheet">
+              <h4>Ready to Scan</h4>
+              <div class="s-nfc__ring" style="width:142px;height:142px;margin:.35rem auto .6rem">
+                <span class="s-nfc__wave"></span><span class="s-nfc__wave"></span><span class="s-nfc__wave"></span>
+                <div class="s-nfc__phone" style="width:52px;height:80px"></div>
+                <div class="s-nfc__card" style="width:76px;height:96px;right:-14px;bottom:-6px;background:linear-gradient(145deg,#1b2b4d,#0f1b36);border:1.5px solid #d4a017;border-radius:7px;transform:rotate(8deg);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 5px">
+                  <span style="font-size:.42rem;letter-spacing:.12em;color:#f5d576;font-weight:800">PASSPORT</span>
+                  <span style="width:20px;height:20px;border-radius:50%;border:1.5px solid #d4a017;display:grid;place-items:center;color:#f5d576;font-size:.48rem;font-weight:800">GBR</span>
+                  <span style="width:20px;height:12px;border:1.2px solid #f5d576;border-radius:2px;display:grid;place-items:center"><i style="width:5px;height:5px;border-radius:50%;background:#f5d576;display:block"></i></span>
+                </div>
+              </div>
+              <b style="font-size:.86rem;display:block;color:var(--ink)">Hold ePassport flat against phone</b>
+              <p>Keep passport cover or biodata page steady to read signed DG1/DG2 chip data &amp; SOD</p>
+              <div class="s-chip" style="margin-top:.55rem">${svg('shield-check')} ICAO 9303 Passive Authentication</div>
+              <div class="nfc-sheet__cancel">Cancel</div>
             </div>
           </div>
         </div>`;
@@ -311,7 +335,7 @@
                 </div>
                 <div class="opt-card opt-card--pass ${isP ? 'focus tap' : ''}" style="margin-bottom:0">
                   <div class="opt-card__ic">${svg('passport')}</div>
-                  <div><b>Overseas Visitor · Passport OCR</b><span>220+ Countries + iBeta L1</span></div>
+                  <div><b>Overseas Visitor · ePassport NFC</b><span>220+ Countries · MRZ + NFC Chip + Liveness</span></div>
                   <span class="chev">${svg('chevron-right')}</span>${finger(isP)}
                 </div>
               </div>
